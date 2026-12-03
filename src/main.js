@@ -15,6 +15,7 @@ const hud = {
   ammo: document.getElementById('ammo'),
   state: document.getElementById('state'),
   fps: document.getElementById('fps'),
+  dbg: document.getElementById('dbg'),
   hitmarker: document.getElementById('hitmarker'),
   crosshair: document.getElementById('crosshair'),
   spreadRing: document.getElementById('spread-ring'),
@@ -27,11 +28,27 @@ const lerp3 = (a, b, t) => new THREE.Vector3(lerp(a[0], b[0], t), lerp(a[1], b[1
 async function boot() {
   const cfg = await loadTuning('./config/');
   window.__tuning = cfg;
+  // 调试用：URL 覆盖摆位，?hipx=&hipy=&hipz=&adsx=&adsy=&adsz=
+  const q = new URLSearchParams(location.search);
+  for (const k of ['hipx', 'hipy', 'hipz']) {
+    if (q.has(k)) cfg.viewmodel.hipPos[['hipx', 'hipy', 'hipz'].indexOf(k)] = parseFloat(q.get(k));
+  }
+  for (const k of ['adsx', 'adsy', 'adsz']) {
+    if (q.has(k)) cfg.viewmodel.adsPos[['adsx', 'adsy', 'adsz'].indexOf(k)] = parseFloat(q.get(k));
+  }
+  // 角度覆盖（单位：度）：?hipP=俯仰&hipYaw=偏航&hipR=横滚
+  const rotKeys = { hipP: 0, hipYaw: 1, hipR: 2 };
+  for (const [k, idx] of Object.entries(rotKeys)) {
+    if (q.has(k)) cfg.viewmodel.hipRot[idx] = parseFloat(q.get(k)) * Math.PI / 180;
+  }
+  if (q.has('arms')) cfg.viewmodel.showArms = q.get('arms') === '1';
+  if (q.has('mz')) cfg.viewmodel.forceMuzzleSign = parseFloat(q.get('mz'));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = q.has('exp') ? parseFloat(q.get('exp')) : 1.2;
+  renderer.autoClear = false; // 双场景渲染：第二遍不能清掉世界的颜色缓冲
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   // ---------- 世界 ----------
@@ -74,11 +91,20 @@ async function boot() {
 
   // ---------- viewmodel 场景（独立相机 + 后渲染） ----------
   const vmScene = new THREE.Scene();
-  const vmCamera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.01, 3);
-  vmScene.add(new THREE.HemisphereLight(0xdfe8f0, 0x30363d, 0.9));
-  const vmKey = new THREE.DirectionalLight(0xfff4e2, 2.2); vmKey.position.set(0.6, 1.2, 0.8);
-  const vmFill = new THREE.DirectionalLight(0x8fb4ff, 1.0); vmFill.position.set(-0.8, 0.3, 0.5);
+  const vmCamera = new THREE.PerspectiveCamera(q.has('vmfov') ? parseFloat(q.get('vmfov')) : (cfg.viewmodel.vmFov || 70), innerWidth / innerHeight, 0.01, 3);
+  vmScene.add(new THREE.HemisphereLight(0xb8c8d8, 0x2a3038, 1.6));
+  const vmKey = new THREE.DirectionalLight(0xfff4e2, 4.5); vmKey.position.set(0.6, 1.2, 0.8);
+  const vmFill = new THREE.DirectionalLight(0x8fb4ff, 2.0); vmFill.position.set(-0.8, 0.3, 0.5);
   vmScene.add(vmKey, vmFill);
+
+  // 程序化环境光（零素材）：竖向渐变 equirect -> PMREM，给枪身金属件一点反光
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = new THREE.DataTexture(skyGradient(64, 32), 64, 32, THREE.RGBAFormat, THREE.UnsignedByteType);
+  envTex.mapping = THREE.EquirectangularReflectionMapping;
+  envTex.colorSpace = THREE.SRGBColorSpace;
+  envTex.needsUpdate = true;
+  vmScene.environment = pmrem.fromEquirectangular(envTex).texture;
+  pmrem.dispose();
 
   // ---------- 模块 ----------
   const input = new Input(canvas);
@@ -334,13 +360,15 @@ async function boot() {
     if (fpsWindow.t >= 0.5) {
       metrics.fps = Math.round(fpsWindow.n / fpsWindow.t);
       hud.fps.textContent = `${metrics.fps} fps · ${renderer.info.render.calls} calls`;
-      metrics.drawCalls = renderer.info.render.calls;
+      metrics.drawCalls = metrics.worldCalls;
+      if (hud.dbg) hud.dbg.textContent = 'cam ' + (yaw * 180 / Math.PI).toFixed(0) + '/' + (pitch * 180 / Math.PI).toFixed(0) + ' · world ' + scene.children.length + ' · targets ' + range.items.length + ' · worldCalls ' + metrics.worldCalls + ' · vmScale ' + (vm ? vm.wrap.scale.x.toFixed(3) : 'n/a') + ' · ads ' + weapon.adsProgress.toFixed(2) + (vm ? ' · ax ' + vm.meta.axisAligned + ' L ' + vm.meta.gunMeasuredLength + ' box ' + vm.meta.gunBoxSize.join('/') + ' n ' + vm.meta.meshCount + ' mz ' + vm.meta.muzzleSign : '') + (vm ? ' · scr ' + screenRect(vm, vmCamera) + ' · m ' + vm.meta.meshInfo.join(' | ') : '');
       fpsWindow = { t: 0, n: 0 };
     }
 
     // ---- 渲染：世界 -> 清深度 -> viewmodel
     renderer.clear();
     renderer.render(scene, camera);
+    metrics.worldCalls = renderer.info.render.calls;
     renderer.clearDepth();
     renderer.render(vmScene, vmCamera);
 
@@ -387,3 +415,36 @@ boot().catch((e) => {
   const el = document.getElementById('toast');
   if (el) { el.textContent = '启动失败：' + e.message; el.classList.add('show'); }
 });
+
+// 生成竖向渐变 equirect 像素数据，作为 viewmodel 的程序化环境光
+function skyGradient(w, h) {
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const t = y / (h - 1);              // 0=天顶 1=地面
+    const band = Math.exp(-Math.pow((t - 0.18) / 0.12, 2)); // 头顶一条亮带
+    const top = [176, 198, 222], bottom = [22, 26, 32];
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const k = 0.55 + 0.45 * band;
+      data[i] = Math.min(255, (top[0] * (1 - t) + bottom[0] * t) * k);
+      data[i + 1] = Math.min(255, (top[1] * (1 - t) + bottom[1] * t) * k);
+      data[i + 2] = Math.min(255, (top[2] * (1 - t) + bottom[2] * t) * k);
+      data[i + 3] = 255;
+    }
+  }
+  return data;
+}
+
+// 把枪的包围盒投到屏幕上，返回归一化矩形（x0,y0,x1,y1），用于摆位调试
+function screenRect(vm, cam) {
+  const h = vm.meta.gunBoxSize.map((v) => (v * vm.meta.scaleApplied) / 2);
+  const m = vm.root.matrixWorld;
+  const corners = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    const v = new THREE.Vector3(sx * h[0], sy * h[1], sz * h[2]).applyMatrix4(m);
+    const p = v.clone().project(cam);
+    corners.push([(p.x + 1) / 2, (1 - p.y) / 2]);
+  }
+  const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
+  return Math.min(...xs).toFixed(2) + ',' + Math.min(...ys).toFixed(2) + '>' + Math.max(...xs).toFixed(2) + ',' + Math.max(...ys).toFixed(2);
+}

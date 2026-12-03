@@ -33,10 +33,12 @@
     "shakeDecay": 9
   },
   "viewmodel": {
-    "hipPos": [0.16, -0.155, -0.34],
-    "hipRot": [0, -0.06, 0],
-    "adsPos": [0.0, -0.075, -0.26],
+    "hipPos": [0.15, -0.16, -0.58],
+    "hipRot": [0.0873, 0.0873, -0.1571],
+    "adsPos": [0.0, -0.10, -0.45],
     "adsRot": [0, 0, 0],
+    "vmFov": 80,
+    "showArms": false,
     "swayPosGain": 90,
     "swayRotGain": 14,
     "maxSwayPos": 0.02,

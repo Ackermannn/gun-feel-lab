@@ -2,56 +2,59 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /**
- * 载入 viewmodel（vector0 那套 EFT/COD 风格 M4A1 + 手部骨骼）
- * 做四件事：量尺寸 -> 转成枪口朝 -Z -> 缩放到参数长度 -> 建 AnimationMixer
+ * 载入 viewmodel（vector0 那套 FPS 视角 M4A1 + 手部骨骼）
+ * 流程：挑出枪身网格 -> 最长轴对齐到 Z -> 判枪口朝向 -> 缩放到枪长 -> 居中
+ * 手臂默认隐藏：蒙皮骨架和枪身网格的绑定原点不一致，同时显示会错位。
  */
 export async function loadWeaponModel(url, cfg) {
   const loader = new GLTFLoader();
   const gltf = await new Promise((res, rej) => loader.load(url, res, undefined, rej));
 
   const root = gltf.scene;
-  const box = new THREE.Box3().setFromObject(root);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
+  root.updateWorldMatrix(true, true);
 
-  // 1) 最长轴对齐到 Z
-  const axis = ['x', 'y', 'z'].reduce((m, a) => (size[a] > size[m] ? a : m), 'z');
+  const showArms = cfg.viewmodel.showArms === true;
+  if (!showArms) {
+    root.traverse((o) => { if (o.isSkinnedMesh) o.visible = false; });
+  }
+
+  const gun = selectGun(root, showArms);
+  const size = gun.box.getSize(new THREE.Vector3());
+  const center = gun.box.getCenter(new THREE.Vector3());
+
   const outer = new THREE.Group(); // 外层：由 main 摆位
   const wrap = new THREE.Group();  // 内层：负责居中/缩放/翻向
   outer.add(wrap); wrap.add(root);
+
+  // 1) 最长轴对齐到 Z
+  const axis = ['x', 'y', 'z'].reduce((m, a) => (size[a] > size[m] ? a : m), 'z');
   if (axis === 'x') root.rotation.y = Math.PI / 2;
   if (axis === 'y') root.rotation.x = Math.PI / 2;
-  root.position.sub(center); // 先回到原点，绕轴转
-  const box2 = new THREE.Box3().setFromObject(wrap);
-  const size2 = box2.getSize(new THREE.Vector3());
+  root.position.sub(center);
 
-  // 2) 判断哪端是枪口：端部截面更细的那头
-  const muzzleSign = detectMuzzleSign(root);
-  if (muzzleSign > 0) wrap.rotation.y = Math.PI; // 让枪口朝 -Z
+  const size2 = selectGun(wrap, showArms).box.getSize(new THREE.Vector3());
+
+  // 2) 判枪口朝向：本模型原生枪口已朝 -Z（侧视截图确认），检测结果为 1 时不翻
+  const muzzleSign = cfg.viewmodel.forceMuzzleSign != null ? cfg.viewmodel.forceMuzzleSign : detectMuzzleSign(gun.meshes);
+  if (muzzleSign < 0) wrap.rotation.y = Math.PI;
 
   // 3) 缩放到参数里的枪长
-  const gunLength = cfg.viewmodel.gunLength;
-  const s = gunLength / Math.max(size2.z, 1e-6);
+  const s = (cfg.viewmodel.gunLength * (cfg.viewmodel.modelScaleK || 1)) / Math.max(size2.z, 1e-6);
   wrap.scale.setScalar(s);
 
-  // 4) 以包围盒中心为原点，后面用 hipPos / adsPos 摆放
-  const box3 = new THREE.Box3().setFromObject(wrap);
+  // 4) 以枪身包围盒中心为原点
+  const box3 = selectGun(wrap, showArms).box;
   const c3 = box3.getCenter(new THREE.Vector3());
   wrap.position.set(-c3.x, -c3.y, -c3.z);
 
-  // 蒙皮网格关掉视锥剔除，避免手部动画时整把枪闪掉
   wrap.traverse((o) => {
     if (o.isMesh || o.isSkinnedMesh) {
       o.frustumCulled = false;
       o.castShadow = false;
       o.receiveShadow = false;
-      // viewmodel 不要被雾影响
       if (o.material) {
         const mats = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of mats) {
-          m.fog = false;
-          m.envMapIntensity = 1.0;
-        }
+        for (const m of mats) { m.fog = false; m.envMapIntensity = 1.0; }
       }
     }
   });
@@ -73,45 +76,79 @@ export async function loadWeaponModel(url, cfg) {
   const meta = {
     triangles: countTris(wrap),
     bones: countBones(wrap),
-    clips: gltf.animations.map((c) => ({ name: c.name, duration: +c.duration.toFixed(3) })),
-    lengthM: +size2.z.toFixed(4),
+    armsVisible: showArms,
+    meshCount: gun.meshes.length,
+    meshInfo: gun.meshes.map((o) => {
+      const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      const s = b.getSize(new THREE.Vector3());
+      return o.name + ':' + s.x.toFixed(2) + '/' + s.y.toFixed(2) + '/' + s.z.toFixed(2);
+    }),
+    gunBoxSize: [+size.x.toFixed(3), +size.y.toFixed(3), +size.z.toFixed(3)],
+    gunMeasuredLength: +size2.z.toFixed(4),
     scaleApplied: +s.toFixed(4),
+    axisAligned: axis,
     muzzleSign,
   };
 
   return { root: outer, wrap, mixer, actions, meta, clips };
 }
 
-function detectMuzzleSign(root) {
-  const posA = [];
-  const v = new THREE.Vector3();
-  root.updateWorldMatrix(true, true);
-  root.traverse((o) => {
+/**
+ * 从模型里挑出「枪身」网格：先按包围盒对角线长度排序，取最大那块，
+ * 再只保留离它 2.5 个身长以内的网格（排除模型里零散的远距离碎件）。
+ */
+function selectGun(obj, includeArms) {
+  obj.updateWorldMatrix(true, true);
+  const items = [];
+  obj.traverse((o) => {
     if (!o.isMesh) return;
-    const geo = o.geometry;
-    const attr = geo.getAttribute('position');
-    if (!attr) return;
+    if (o.isSkinnedMesh && !includeArms) return;
+    const g = o.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+    const d = b.getSize(new THREE.Vector3()).length();
+    items.push({ o, b, d });
+  });
+  if (!items.length) {
+    const box = new THREE.Box3().setFromObject(obj);
+    return { meshes: [], box };
+  }
+  items.sort((a, b) => b.d - a.d);
+  const mainC = items[0].b.getCenter(new THREE.Vector3());
+  const tol = Math.max(items[0].d * 2.5, 1e-3);
+  const kept = items.filter((it) => it.b.getCenter(new THREE.Vector3()).distanceTo(mainC) <= tol);
+  const box = new THREE.Box3();
+  for (const it of kept) box.union(it.b);
+  return { meshes: kept.map((it) => it.o), box };
+}
+
+function detectMuzzleSign(meshes) {
+  const pts = [];
+  const v = new THREE.Vector3();
+  for (const o of meshes) {
+    const attr = o.geometry.getAttribute('position');
+    if (!attr) continue;
     const step = Math.max(1, Math.floor(attr.count / 400));
     for (let i = 0; i < attr.count; i += step) {
       v.fromBufferAttribute(attr, i).applyMatrix4(o.matrixWorld);
-      posA.push(v.clone());
+      pts.push(v.clone());
     }
-  });
-  if (!posA.length) return -1;
-  const zs = posA.map((p) => p.z);
+  }
+  if (!pts.length) return -1;
+  const zs = pts.map((p) => p.z);
   const zmin = Math.min(...zs), zmax = Math.max(...zs);
-  const span = zmax - zmin;
-  const nearMin = posA.filter((p) => p.z < zmin + span * 0.12);
-  const nearMax = posA.filter((p) => p.z > zmax - span * 0.12);
-  const radii = (arr) => arr.reduce((s, p) => s + Math.hypot(p.x, p.y), 0) / arr.length;
-  // 截面半径小的那头是枪口
+  const span = Math.max(zmax - zmin, 1e-6);
+  const nearMin = pts.filter((p) => p.z < zmin + span * 0.12);
+  const nearMax = pts.filter((p) => p.z > zmax - span * 0.12);
+  const radii = (arr) => arr.reduce((s, p) => s + Math.hypot(p.x, p.y), 0) / (arr.length || 1);
   return radii(nearMin) < radii(nearMax) ? -1 : 1;
 }
 
 function countTris(root) {
   let n = 0;
   root.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || !o.visible) return;
     const g = o.geometry;
     n += g.index ? g.index.count / 3 : g.getAttribute('position').count / 3;
   });
