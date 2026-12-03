@@ -1,0 +1,84 @@
+{
+  "rpm": 700,
+  "mag": 30,
+  "damage": { "body": 34, "head": 60, "limb": 25 },
+  "timing": {
+    "adsMs": 240,
+    "sprintOutMs": 300,
+    "reloadMs": 2100,
+    "reloadEmptyMs": 2400,
+    "switchMs": 600
+  },
+  "spread": {
+    "hipDeg": 1.2,
+    "adsDeg": 0.15,
+    "moveDeg": 2.0,
+    "airDeg": 3.5,
+    "perShotDeg": 0.05,
+    "capDeg": 1.4,
+    "recoverDegPerSec": 6.0
+  },
+  "recoil": {
+    "patternShare": 0.45,
+    "aimRecoverTauSec": 1.6,
+    "jitterDeg": 0.06,
+    "stiffness": 120,
+    "damping": 18
+  },
+  "camera": {
+    "hipFov": 90,
+    "adsFov": 82,
+    "fovPunchDeg": 1.2,
+    "shakeAmpDeg": 0.35,
+    "shakeDecay": 9
+  },
+  "viewmodel": {
+    "hipPos": [0.16, -0.155, -0.34],
+    "hipRot": [0, -0.06, 0],
+    "adsPos": [0.0, -0.075, -0.26],
+    "adsRot": [0, 0, 0],
+    "swayPosGain": 90,
+    "swayRotGain": 14,
+    "maxSwayPos": 0.02,
+    "maxSwayRotDeg": 1.2,
+    "bobAmp": 0.012,
+    "bobFreq": 1.7,
+    "kickBack": 0.035,
+    "kickRotDeg": 2.4,
+    "sprintRot": [0.22, -0.55, 0.1],
+    "gunLength": 0.75
+  },
+  "anim": {
+    "idle": "Idle",
+    "shoot": "Shoot",
+    "reload": "Reload",
+    "handgun": "Gun",
+    "run": "Run",
+    "switch": "Switch"
+  },
+  "feedback": {
+    "hitstopMs": 45,
+    "hitmarkerMs": 220,
+    "tracerEvery": 3,
+    "muzzleFlashMs": 40,
+    "hitmarkerScale": 1.0
+  },
+  "audio": {
+    "mechMs": 12,
+    "bodyMs": 60,
+    "tailMs": 420,
+    "nearCrackM": 6,
+    "reverbWet": 0.25,
+    "masterGain": 0.9
+  },
+  "range": {
+    "targets": [
+      { "id": "t5",  "x": 0,    "z": -5,  "w": 0.5, "h": 0.9, "d": 0.08, "mover": null },
+      { "id": "t10", "x": -1.2, "z": -10, "w": 0.5, "h": 0.9, "d": 0.08, "mover": null },
+      { "id": "t15", "x": 1.2,  "z": -15, "w": 0.5, "h": 0.9, "d": 0.08, "mover": null },
+      { "id": "t20", "x": 0,    "z": -20, "w": 0.5, "h": 0.9, "d": 0.08, "mover": { "amp": 2.4, "hz": 0.55 } },
+      { "id": "t25", "x": 0,    "z": -25, "w": 0.42, "h": 0.28, "d": 0.08, "mover": null }
+    ],
+    "eyeHeight": 1.65
+  }
+}

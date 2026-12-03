@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>gun-feel-lab · 一把枪一个靶场</title>
+<style>
+  :root {
+    --ink: #e8eef4;
+    --dim: #7d8996;
+    --line: #2a333d;
+    --accent: #ffb257;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0d1218; color: var(--ink); overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #view { display: block; width: 100vw; height: 100vh; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #crosshair { position: absolute; left: 50%; top: 50%; width: 2px; height: 2px;
+    background: rgba(232,238,244,.9); border-radius: 50%; transform: translate(-50%,-50%); }
+  #spread-ring { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px;
+    border: 1px solid rgba(232,238,244,.35); border-radius: 50%; transform: translate(-50%,-50%);
+    transition: width .08s linear, height .08s linear; }
+  #ammo { position: absolute; left: 32px; bottom: 26px; font-size: 40px; font-weight: 600;
+    letter-spacing: .04em; text-shadow: 0 2px 12px #000; }
+  #ammo span { font-size: 15px; color: var(--dim); font-weight: 400; }
+  #state { position: absolute; left: 34px; bottom: 74px; font-size: 12px; letter-spacing: .22em;
+    color: var(--accent); }
+  #fps { position: absolute; right: 26px; bottom: 24px; font-size: 12px; color: var(--dim);
+    font-variant-numeric: tabular-nums; }
+
+  #hitmarker { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px;
+    transform: translate(-50%,-50%) scale(.6); opacity: 0; }
+  #hitmarker::before, #hitmarker::after { content: ""; position: absolute; left: 50%; top: 50%;
+    width: 30px; height: 2px; background: #fff; transform: translate(-50%,-50%) rotate(45deg); }
+  #hitmarker::after { transform: translate(-50%,-50%) rotate(-45deg); }
+  #hitmarker.show { animation: hitpop .22s ease-out; }
+  #hitmarker[data-part="head"]::before, #hitmarker[data-part="head"]::after { background: #ffd34d; }
+  @keyframes hitpop {
+    0% { opacity: 1; transform: translate(-50%,-50%) scale(.5); }
+    35% { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%,-50%) scale(1.05); }
+  }
+
+  /* ---------- 开场层 ---------- */
+  #start { position: fixed; inset: 0; display: grid; place-content: center; gap: 18px;
+    background: radial-gradient(1200px 600px at 50% 40%, rgba(24,34,44,.72), rgba(8,12,16,.94));
+    backdrop-filter: blur(6px); text-align: center; z-index: 20; cursor: pointer; }
+  #start h1 { margin: 0; font-size: 30px; letter-spacing: .04em; }
+  #start p { margin: 0; color: var(--dim); font-size: 14px; line-height: 2; }
+  #start .keys { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; font-size: 12px; color: var(--dim); }
+  #start .keys b { color: var(--ink); background: #1b232c; border: 1px solid var(--line);
+    border-radius: 6px; padding: 4px 8px; font-weight: 500; }
+  #start button { pointer-events: auto; margin: 6px auto 0; padding: 12px 34px; font-size: 15px;
+    color: #10161c; background: var(--accent); border: 0; border-radius: 10px; cursor: pointer; }
+
+  #toast { position: fixed; left: 50%; top: 8%; transform: translate(-50%, -12px);
+    padding: 10px 16px; background: rgba(16,22,28,.92); border: 1px solid var(--line);
+    border-radius: 10px; font-size: 13px; opacity: 0; transition: .25s; max-width: 70vw; z-index: 30; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- 参数面板 ---------- */
+  #panel { position: fixed; right: 16px; top: 16px; width: 268px; max-height: 82vh; overflow: auto;
+    background: rgba(16,22,28,.94); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 14px; font-size: 12px; display: none; z-index: 25; }
+  #panel.show { display: block; }
+  #panel h2 { margin: 0 0 10px; font-size: 13px; color: var(--accent); letter-spacing: .08em; }
+  .row { margin: 9px 0; }
+  .row label { display: flex; justify-content: space-between; color: var(--dim); margin-bottom: 4px; }
+  .row input[type=range] { width: 100%; accent-color: #ffb257; }
+  .hint { color: #5f6b78; font-size: 11px; line-height: 1.7; margin-top: 10px; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud">
+  <div id="spread-ring"></div>
+  <div id="crosshair"></div>
+  <div id="hitmarker"></div>
+  <div id="state">IDLE</div>
+  <div id="ammo">30 <span>/ 30</span></div>
+  <div id="fps">— fps</div>
+</div>
+
+<div id="panel">
+  <h2>参数面板</h2>
+  <div id="panel-rows"></div>
+  <div class="hint">拖动即时生效，刷新会重置。改完按 F2 导出 metrics.json。</div>
+</div>
+
+<div id="start">
+  <h1>gun-feel-lab</h1>
+  <p>一把 M4A1，五个靶。<br />只做手感：后坐、枪声、命中反馈。</p>
+  <div class="keys">
+    <span><b>W A S D</b> 移动</span>
+    <span><b>左键</b> 射击</span>
+    <span><b>右键</b> 开镜</span>
+    <span><b>Shift</b> 冲刺</span>
+    <span><b>R</b> 换弹</span>
+    <span><b>P</b> 面板</span>
+    <span><b>F2</b> 导出指标</span>
+  </div>
+  <button id="start-btn">点击进入靶场</button>
+</div>
+
+<script type="module" src="./src/panel.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

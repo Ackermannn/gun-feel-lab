@@ -1,0 +1,8 @@
+# 模型本体不入库（版权原因），用 tools/fetch-model.sh 拉取
+assets/*.glb
+assets/*.gltf
+assets/*.bin
+
+node_modules/
+*.log
+.DS_Store

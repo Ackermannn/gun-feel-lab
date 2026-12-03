@@ -1,0 +1,12 @@
+{
+  "name": "gun-feel-lab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "一把 M4A1 + 一个靶场，只研究射击手感",
+  "scripts": {
+    "start": "node serve.js 8080",
+    "sim": "node tools/sim.mjs"
+  },
+  "devDependencies": {}
+}

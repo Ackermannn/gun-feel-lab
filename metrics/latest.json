@@ -1,0 +1,75 @@
+{
+  "generatedAt": "2026-12-03T23:23:36.716Z",
+  "hardware": "node（无 GPU，仅逻辑层）",
+  "adsMs": 241,
+  "firstShotSigmaDeg": 0.075,
+  "firstShotHalfAngleDeg": 0.15,
+  "ttk": {
+    "body10m": {
+      "targetId": "t10",
+      "avgShots": 3,
+      "avgTtkMs": 257,
+      "killRate": 1,
+      "sample": {
+        "shots": 3,
+        "ms": 257,
+        "firstHitAt": 0,
+        "hitParts": {
+          "head": 0,
+          "body": 3,
+          "limb": 0
+        }
+      }
+    },
+    "head25m": {
+      "targetId": "t25",
+      "avgShots": 2,
+      "avgTtkMs": 171,
+      "killRate": 1,
+      "sample": {
+        "shots": 2,
+        "ms": 171,
+        "firstHitAt": 0,
+        "hitParts": {
+          "head": 2,
+          "body": 0,
+          "limb": 0
+        }
+      }
+    }
+  },
+  "patternDriftLeftPct": 7,
+  "burst30": {
+    "endAimPitchDeg": 0.7,
+    "endAimYawDeg": 0.39,
+    "peakVisPitchDeg": 0.39
+  },
+  "damagePerShot": {
+    "body": 34,
+    "head": 60,
+    "limb": 25
+  },
+  "shotsToKillBody": 3,
+  "rubric": {
+    "adsMs": {
+      "target": "220-260",
+      "value": 241,
+      "pass": true
+    },
+    "sigma": {
+      "target": "<0.15°",
+      "value": 0.075,
+      "pass": true
+    },
+    "ttkBody": {
+      "target": "3 发 / ~350ms",
+      "value": "3 发 / 257ms",
+      "pass": true
+    },
+    "driftLeft": {
+      "target": "<15%",
+      "value": 7,
+      "pass": true
+    }
+  }
+}

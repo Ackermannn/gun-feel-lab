@@ -1,0 +1,389 @@
+import * as THREE from 'three';
+import { loadTuning, DEG } from './tuning.js';
+import { Input } from './input.js';
+import { Weapon } from './weapon-fsm.js';
+import { Recoil } from './recoil.js';
+import { Spread, sampleCone, castShot, damageFor } from './ballistics.js';
+import { Feedback } from './feedback.js';
+import { GunAudio } from './audio.js';
+import { Range } from './targets.js';
+import { loadWeaponModel } from './weapon-model.js';
+
+const LOGIC_DT = 1 / 120;
+const canvas = document.getElementById('view');
+const hud = {
+  ammo: document.getElementById('ammo'),
+  state: document.getElementById('state'),
+  fps: document.getElementById('fps'),
+  hitmarker: document.getElementById('hitmarker'),
+  crosshair: document.getElementById('crosshair'),
+  spreadRing: document.getElementById('spread-ring'),
+  toast: document.getElementById('toast'),
+};
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const lerp3 = (a, b, t) => new THREE.Vector3(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
+
+async function boot() {
+  const cfg = await loadTuning('./config/');
+  window.__tuning = cfg;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  // ---------- 世界 ----------
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0d1218);
+  scene.fog = new THREE.Fog(0x0d1218, 18, 55);
+  scene.add(new THREE.HemisphereLight(0x9fb6c8, 0x2a2f36, 0.55));
+
+  const sun = new THREE.DirectionalLight(0xfff2dd, 1.5);
+  sun.position.set(6, 9, 4);
+  scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x6e9bd8, 0.6);
+  rim.position.set(-8, 4, -10);
+  scene.add(rim);
+
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(80, 80),
+    new THREE.MeshStandardMaterial({ color: 0x1a1f26, roughness: 0.95, metalness: 0.0 }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  const grid = new THREE.GridHelper(80, 80, 0x2b3540, 0x1f262e);
+  grid.position.y = 0.003;
+  scene.add(grid);
+
+  const backstop = new THREE.Mesh(
+    new THREE.BoxGeometry(14, 4, 0.6),
+    new THREE.MeshStandardMaterial({ color: 0x242b33, roughness: 0.9 }),
+  );
+  backstop.position.set(0, 2, -30);
+  scene.add(backstop);
+
+  const range = new Range(cfg, scene);
+
+  // ---------- 主相机 ----------
+  const camera = new THREE.PerspectiveCamera(cfg.camera.hipFov, innerWidth / innerHeight, 0.03, 120);
+  const eye = new THREE.Vector3(0, cfg.range.eyeHeight, 0);
+  camera.position.copy(eye);
+
+  // ---------- viewmodel 场景（独立相机 + 后渲染） ----------
+  const vmScene = new THREE.Scene();
+  const vmCamera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.01, 3);
+  vmScene.add(new THREE.HemisphereLight(0xdfe8f0, 0x30363d, 0.9));
+  const vmKey = new THREE.DirectionalLight(0xfff4e2, 2.2); vmKey.position.set(0.6, 1.2, 0.8);
+  const vmFill = new THREE.DirectionalLight(0x8fb4ff, 1.0); vmFill.position.set(-0.8, 0.3, 0.5);
+  vmScene.add(vmKey, vmFill);
+
+  // ---------- 模块 ----------
+  const input = new Input(canvas);
+  const weapon = new Weapon(cfg);
+  const recoil = new Recoil(cfg);
+  const spread = new Spread(cfg);
+  const audio = new GunAudio(cfg);
+  window.__initAudio = () => { audio.init(); audio.resume(); };
+  const feedback = new Feedback(cfg, vmScene, scene, hud);
+  const metrics = { adsMs: null, ttkMs: null, shots: 0, hits: 0, headshots: 0, frames: 0, fps: 0, drawCalls: 0 };
+
+  let vm = null;
+  let vmReady = false;
+  try {
+    vm = await loadWeaponModel('./assets/weapon.glb', cfg);
+    vmScene.add(vm.root);
+    vm.root.position.copy(lerp3(cfg.viewmodel.hipPos, cfg.viewmodel.adsPos, 0));
+    vm.root.rotation.set(cfg.viewmodel.hipRot[0], cfg.viewmodel.hipRot[1], cfg.viewmodel.hipRot[2]);
+    // 换弹/开火 clip 的 timeScale 按参数回填
+    const reloadClip = vm.clips[cfg.anim.reload];
+    const shootClip = vm.clips[cfg.anim.shoot];
+    if (reloadClip) cfg.animTimeScale.reload = reloadClip.duration / (cfg.timing.reloadMs / 1000);
+    if (shootClip) cfg.animTimeScale.shoot = shootClip.duration / 0.16;
+    vmReady = true;
+    console.log('[weapon]', vm.meta);
+  } catch (err) {
+    showToast('assets/weapon.glb 没找到或解析失败：' + err.message + '（把 glb 放进 assets/ 再刷新）', 6000);
+    console.error(err);
+  }
+
+  // ---------- 姿态状态 ----------
+  let yaw = 0, pitch = 0;
+  const vmState = {
+    pos: lerp3(cfg.viewmodel.hipPos, cfg.viewmodel.adsPos, 0),
+    rot: new THREE.Vector3(...cfg.viewmodel.hipRot),
+    swayX: 0, swayY: 0, swayVX: 0, swayVY: 0,
+    kickZ: 0, kickZV: 0, kickRot: 0, kickRotV: 0,
+    bobT: 0,
+  };
+  let fovPunch = 0;
+  let shakePitch = 0, shakeYaw = 0, shakeVX = 0, shakeVY = 0;
+  let adsStartAt = null;
+  let hitstopBuffer = 0;
+
+  const crosshairBase = 10;
+  function updateCrosshair(spreadDeg) {
+    const px = Math.min(120, crosshairBase + spreadDeg * 26);
+    hud.spreadRing.style.width = `${px}px`;
+    hud.spreadRing.style.height = `${px}px`;
+  }
+
+  let burstStart = null, burstHits = 0;
+
+  function fireRound() {
+    metrics.shots += 1;
+    if (burstStart === null) { burstStart = performance.now(); burstHits = 0; }
+    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const spreadDeg = spread.deg({
+      ads: weapon.isAds,
+      speed01: 0,
+      airborne: false,
+    });
+    const d = sampleCone({ x: dir.x, y: dir.y, z: dir.z }, spreadDeg, Math.random);
+    const origin = camera.position.clone();
+
+    const res = castShot(origin, d, range.boxes());
+    if (res.hit) {
+      metrics.hits += 1;
+      if (res.part === 'head') metrics.headshots += 1;
+      range.hit(res.target.id);
+      feedback.onHit(res.part);
+      audio.hit();
+      burstHits += 1;
+      if (metrics.ttkMs === null && burstHits >= 3 && burstStart !== null) {
+        metrics.ttkMs = Math.round(performance.now() - burstStart);
+      }
+    }
+    // 枪口焰 + 弹壳 + 曳光
+    const muzzleLocal = new THREE.Vector3(0, 0.02, -(cfg.viewmodel.gunLength * 0.5));
+    feedback.muzzleFlash(muzzleLocal);
+    feedback.shell(new THREE.Vector3(0.03, 0.05, -0.05));
+    if (metrics.shots % cfg.feedback.tracerEvery === 0) {
+      const to = res.hit ? new THREE.Vector3(res.point.x, res.point.y, res.point.z) : origin.clone().addScaledVector(dir, 40);
+      feedback.tracer(origin.clone().addScaledVector(dir, 0.6), to);
+    }
+    audio.shot({ near: true });
+  }
+
+  function handleEvents(events, dtMs) {
+    for (const ev of events) {
+      if (ev.type === 'shoot') {
+        recoil.fire(Math.random);
+        spread.onShot();
+        fovPunch = cfg.camera.fovPunchDeg;
+        const k = cfg.viewmodel;
+        vmState.kickZV += k.kickBack * 900;
+        vmState.kickRotV += k.kickRotDeg * 60;
+        shakeVX += (Math.random() * 2 - 1) * cfg.camera.shakeAmpDeg * 40;
+        shakeVY += cfg.camera.shakeAmpDeg * 40;
+        fireRound();
+        if (vmReady && vm.actions.shoot) {
+          const a = vm.actions.shoot;
+          a.reset();
+          a.timeScale = cfg.animTimeScale.shoot || 1;
+          a.setLoop(THREE.LoopOnce, 1);
+          a.clampWhenFinished = false;
+          a.fadeIn(0.02).play();
+        }
+      }
+      if (ev.type === 'reloadStart') {
+        recoil.recenter();
+        if (vmReady && vm.actions.reload) {
+          const a = vm.actions.reload;
+          a.reset();
+          a.timeScale = cfg.animTimeScale.reload || 1;
+          a.setLoop(THREE.LoopOnce, 1);
+          a.clampWhenFinished = true;
+          a.fadeIn(0.08).play();
+        }
+        audio.reload(ev.durationMs);
+      }
+      if (ev.type === 'reloadEnd' && vmReady && vm.actions.reload) {
+        vm.actions.reload.fadeOut(0.12);
+      }
+      if (ev.type === 'adsDone' && adsStartAt !== null && metrics.adsMs === null) {
+        metrics.adsMs = Math.round(performance.now() - adsStartAt);
+        adsStartAt = null;
+      }
+    }
+  }
+
+  function onAimPress() { if (adsStartAt === null && metrics.adsMs === null) adsStartAt = performance.now(); }
+
+  // 首次点击：初始化音频 + 锁定指针
+  canvas.addEventListener('click', () => { audio.init(); audio.resume(); });
+
+  // ---------- 主循环 ----------
+  let last = performance.now();
+  let acc = 0;
+  let simTime = 0;
+  let fpsWindow = { t: 0, n: 0 };
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    let dtReal = Math.min(0.05, (now - last) / 1000);
+    last = now;
+
+    const inp = input.sample(weapon.adsProgress);
+    if (inp.aim && adsStartAt === null && metrics.adsMs === null) onAimPress();
+
+    // hitstop：真实时间照常走，逻辑时间放慢
+    const scale = feedback.timeScale;
+    const dtLogic = dtReal * scale;
+    acc += dtLogic;
+    while (acc >= LOGIC_DT) {
+      handleEvents(weapon.update(LOGIC_DT * 1000, inp), LOGIC_DT * 1000);
+      recoil.update(LOGIC_DT);
+      spread.update(LOGIC_DT);
+      acc -= LOGIC_DT;
+      simTime += LOGIC_DT;
+      if (!inp.fire) burstStart = null;
+    }
+
+    // ---- 视角
+    const sens = inp.sens;
+    yaw -= inp.lookDx * sens;
+    pitch -= inp.lookDy * sens;
+    pitch = Math.max(-1.4, Math.min(1.4, pitch));
+
+    // 屏幕震动（弹簧）
+    const kShake = 55, cShake = cfg.camera.shakeDecay * 4;
+    shakeVX += (-kShake * shakePitch - cShake * shakeVX) * dtReal;
+    shakeVY += (-kShake * shakeYaw - cShake * shakeVY) * dtReal;
+    shakePitch += shakeVX * dtReal;
+    shakeYaw += shakeVY * dtReal;
+
+    fovPunch = Math.max(0, fovPunch - dtReal * 90);
+
+    const recoilPitchRad = recoil.cameraPitchDeg * DEG;
+    const recoilYawRad = recoil.cameraYawDeg * DEG;
+    camera.rotation.order = 'YXZ';
+    camera.rotation.set(pitch + recoilPitchRad * 0.35 + shakePitch * DEG * 0.05, yaw + recoilYawRad * 0.35 + shakeYaw * DEG * 0.05, 0);
+    camera.position.copy(eye);
+
+    const targetFov = lerp(cfg.camera.hipFov, cfg.camera.adsFov, weapon.adsProgress) - fovPunch;
+    camera.fov = lerp(camera.fov, targetFov, 1 - Math.exp(-dtReal * 18));
+    camera.updateProjectionMatrix();
+
+    // ---- viewmodel 姿态
+    if (vmReady) {
+      const vmCfg = cfg.viewmodel;
+      const ads = weapon.adsProgress;
+      const basePos = lerp3(vmCfg.hipPos, vmCfg.adsPos, ads);
+      const baseRot = lerp3(vmCfg.hipRot, vmCfg.adsRot, ads);
+
+      // sway：鼠标速度驱动，弹簧回中
+      const swayCap = vmCfg.maxSwayPos;
+      const tx = Math.max(-1, Math.min(1, inp.lookDx / 40)) * swayCap;
+      const ty = Math.max(-1, Math.min(1, -inp.lookDy / 40)) * swayCap;
+      const kSway = 80, cSway = 14;
+      vmState.swayVX += ((tx - vmState.swayX) * kSway - cSway * vmState.swayVX) * dtReal;
+      vmState.swayVY += ((ty - vmState.swayY) * kSway - cSway * vmState.swayVY) * dtReal;
+      vmState.swayX += vmState.swayVX * dtReal;
+      vmState.swayY += vmState.swayVY * dtReal;
+
+      // kick 弹簧
+      vmState.kickZV += (-120 * vmState.kickZ - 20 * vmState.kickZV) * dtReal;
+      vmState.kickZ += vmState.kickZV * dtReal;
+      vmState.kickRotV += (-110 * vmState.kickRot - 22 * vmState.kickRotV) * dtReal;
+      vmState.kickRot += vmState.kickRotV * dtReal;
+
+      // bob：移动时轻微上下
+      const moving = inp.moving.x !== 0 || inp.moving.z !== 0;
+      vmState.bobT += dtReal * (moving ? 1 : 0.2);
+      const bob = Math.sin(vmState.bobT * Math.PI * 2 * vmCfg.bobFreq) * vmCfg.bobAmp * (moving ? 1 : 0.15);
+
+      vm.root.position.set(
+        basePos.x + vmState.swayX * (1 - ads * 0.7),
+        basePos.y + vmState.swayY * (1 - ads * 0.7) + bob,
+        basePos.z + vmState.kickZ * 0.02,
+      );
+      vm.root.rotation.set(
+        baseRot.x + vmState.kickRot * 0.006 + (weapon.state === 'sprint' ? vmCfg.sprintRot[0] : 0),
+        baseRot.y + (weapon.state === 'sprint' ? vmCfg.sprintRot[1] : 0),
+        baseRot.z + (weapon.state === 'sprint' ? vmCfg.sprintRot[2] : 0),
+      );
+      vm.mixer.update(dtReal);
+    }
+
+    // ---- IDE 动画权重：跑步/静止
+    if (vmReady && vm.actions.idle) {
+      const wantRun = weapon.state === 'sprint' && vm.actions.run;
+      const idleW = wantRun ? 0 : 1;
+      const runW = wantRun ? 1 : 0;
+      const a = vm.actions.idle, r = vm.actions.run;
+      if (a && !a.isRunning() && a.getEffectiveWeight() < 0.01) a.play();
+      if (a) a.setEffectiveWeight(lerp(a.getEffectiveWeight(), idleW, 0.15));
+      if (r) {
+        if (!r.isRunning()) r.play();
+        r.setEffectiveWeight(lerp(r.getEffectiveWeight(), runW, 0.15));
+      }
+    }
+
+    // ---- 世界更新
+    range.update(dtReal);
+    feedback.update(dtReal);
+    updateCrosshair(spread.deg({ ads: weapon.isAds, speed01: 0, airborne: false }));
+
+    // ---- HUD
+    hud.ammo.textContent = `${weapon.ammo} / ${cfg.mag}`;
+    hud.state.textContent = weapon.state.toUpperCase();
+    fpsWindow.n += 1; fpsWindow.t += dtReal;
+    if (fpsWindow.t >= 0.5) {
+      metrics.fps = Math.round(fpsWindow.n / fpsWindow.t);
+      hud.fps.textContent = `${metrics.fps} fps · ${renderer.info.render.calls} calls`;
+      metrics.drawCalls = renderer.info.render.calls;
+      fpsWindow = { t: 0, n: 0 };
+    }
+
+    // ---- 渲染：世界 -> 清深度 -> viewmodel
+    renderer.clear();
+    renderer.render(scene, camera);
+    renderer.clearDepth();
+    renderer.render(vmScene, vmCamera);
+
+    metrics.frames += 1;
+    window.__metrics = metrics;
+  }
+
+  requestAnimationFrame(frame);
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    vmCamera.aspect = innerWidth / innerHeight; vmCamera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  // F2 导出指标
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'F2') {
+      metrics.patternDriftLeftPct = Math.round((() => {
+        const head = cfg.pattern.slice(0, 10).reduce((s, p) => s + p.x, 0);
+        const all = cfg.pattern.reduce((s, p) => s + p.x, 0);
+        return Math.abs(head / (all || 1)) * 100;
+      })());
+      const blob = new Blob([JSON.stringify(metrics, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'metrics.json';
+      a.click();
+      showToast('metrics.json 已导出', 1600);
+    }
+  });
+
+  function showToast(msg, ms = 2600) {
+    hud.toast.textContent = msg;
+    hud.toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => hud.toast.classList.remove('show'), ms);
+  }
+  window.__toast = showToast;
+}
+
+boot().catch((e) => {
+  console.error(e);
+  const el = document.getElementById('toast');
+  if (el) { el.textContent = '启动失败：' + e.message; el.classList.add('show'); }
+});
