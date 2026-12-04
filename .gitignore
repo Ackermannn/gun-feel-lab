@@ -9,3 +9,19 @@ node_modules/
 
 # CDP 验收用的独立浏览器配置目录
 .cdp-profile/
+
+# 调试/验收产物：临时探针脚本、批量截图与报告，不入库
+tools/probe-*.mjs
+tools/arms-*.mjs
+!tools/arms-forensic.mjs
+tools/accept-*.mjs
+
+metrics/ab/
+metrics/arms/
+metrics/arms-ref/
+metrics/arms-shots/
+metrics/smoke/
+metrics/shots/
+metrics/cdp-report*.json
+metrics/arms-tree.txt
+metrics/arms-verify.json
