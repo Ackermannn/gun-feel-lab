@@ -92,6 +92,7 @@
       { "id": "t20", "x": 0,    "z": -20, "w": 0.66, "h": 0.9, "d": 0.08, "mover": { "amp": 2.4, "hz": 0.55 } },
       { "id": "t25", "x": 0,    "z": -25, "w": 0.46, "h": 0.30, "d": 0.08, "mover": null }
     ],
-    "eyeHeight": 1.65
+    "eyeHeight": 1.65,
+    "down": { "hp": 100, "fallMs": 350, "downMs": 4000, "standUpMs": 600, "fallAngleDeg": 90 }
   }
 }

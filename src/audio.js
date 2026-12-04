@@ -127,6 +127,30 @@ export class GunAudio {
     osc.start(t0); osc.stop(t0 + 0.09);
   }
 
+  /** 靶倒：低沉闷响（低频下坠 + 一点低频噪声） */
+  down() {
+    if (!this.ctx) return;
+    const t0 = this.ctx.currentTime + 0.001;
+    const osc = this.ctx.createOscillator();
+    const go = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(95, t0);
+    osc.frequency.exponentialRampToValueAtTime(38, t0 + 0.18);
+    go.gain.setValueAtTime(0.0001, t0);
+    go.gain.exponentialRampToValueAtTime(0.35, t0 + 0.012);
+    go.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+    osc.connect(go); go.connect(this.master);
+    osc.start(t0); osc.stop(t0 + 0.25);
+
+    const s = this.#noiseSource();
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 300;
+    const g = this.ctx.createGain();
+    s.connect(lp); lp.connect(g); g.connect(this.master);
+    this.#env(g, t0, 0.004, 0.01, 0.12, 0.2);
+    s.start(t0); s.stop(t0 + 0.16);
+  }
+
   /** 换弹：两声机械咔嗒 */
   reload(durationMs) {
     if (!this.ctx) return;
