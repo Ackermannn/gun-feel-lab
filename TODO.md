@@ -23,6 +23,10 @@
 
 ### 3. 冒烟复测 — 状态：待做；负责人：哨兵
 - [ ] 八条基础清单 + `adsx`/`adsy` 真有位移 + 开镜预览构图 + 持久化刷新读回 + P 面板释放指针锁
+- [ ] 测试浏览器一律**无头**起，不弹可见窗口：`msedge.exe --headless=new --remote-debugging-port=9223 --user-data-dir=C:\Users\Administrator\projects\.cdp-profile --disable-gpu --window-size=1280,720`；`--headless=new` 不稳则退最小化/离屏窗口，但必须跑完即关；中途掉线重启同样无头
+- [ ] 每轮收尾固定动作：取到结论并写入报告后，立刻按命令行 `--user-data-dir` 精确匹配杀掉该端口 msedge 进程树（别误杀其它 msedge），再确认 9223/9224/9225 不再监听；杀不掉（占用/句柄）说明原因并重试一次
+- [ ] 不许残留：跑完 `Get-Process msedge` 里不得留下本 profile 的进程；结论里带「已关闭浏览器 + 端口已释放」
+- [ ] 8080 的 `node serve.js` **不许关**（用户还要连着用），只关测试浏览器
 
 ### 4. 三线收尾清理 — 状态：待做；负责人：收尾班
 - [ ] 三线合并且冒烟通过后 `git worktree remove --force` 掉 gun-feel-lab-a/-b/-c、`git worktree prune`、关 9223/9224/9225 后删 `.cdp-profile-a/-b/-c` 与主仓 `.cdp-profile`，核对 projects 下只剩 gun-feel-lab，报前后磁盘 MB
