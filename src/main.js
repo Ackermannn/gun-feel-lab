@@ -432,6 +432,12 @@ async function boot() {
     acc += dtLogic;
     while (acc >= LOGIC_DT) {
       handleEvents(weapon.update(LOGIC_DT * 1000, inp), LOGIC_DT * 1000);
+      // 兜底：状态机已到满镜但 adsMs 仍未记录（低帧饥饿下 adsDone 事件漏发），补记一次；
+      // 不覆盖已有真实值，记完即清起点，避免下一次开镜读到陈旧差值。
+      if (weapon.adsProgress >= 1 && metrics.adsMs === null && adsStartAt !== null) {
+        metrics.adsMs = Math.round(performance.now() - adsStartAt);
+        adsStartAt = null;
+      }
       recoil.update(LOGIC_DT);
       spread.update(LOGIC_DT);
       // 物理步：按固定步长逼近目标速度并积分位置；clamp 留在积分之后，贴边不穿墙
@@ -645,6 +651,7 @@ async function boot() {
     reset() {
       metrics.shots = 0; metrics.hits = 0; metrics.headshots = 0;
       metrics.ttkMs = null; metrics.adsMs = null;
+      adsStartAt = null;
       burstStart = null; burstHits = 0;
     },
     metrics: () => ({
