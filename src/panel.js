@@ -7,8 +7,15 @@
 
 const DEG = 180 / Math.PI;
 
-// 描述符：path 指向 cfg；key 为 URL 参数名；deg=true 时按度换算
+// 描述符：path 指向 cfg；key 为 URL 参数名；deg=true 时按度换算；type:'check' 为开关
 const GROUPS = [
+  {
+    title: '开关',
+    items: [
+      { label: '显示手臂', key: 'arms', path: ['viewmodel', 'showArms'], def: false, type: 'check' },
+      { label: '调试行', key: 'dbg', path: ['viewmodel', 'showDbg'], def: false, type: 'check' },
+    ],
+  },
   {
     title: '枪身缩放',
     items: [
@@ -38,6 +45,14 @@ const GROUPS = [
       { label: 'X', key: 'adsx', path: ['viewmodel', 'adsPos', 0], min: -0.15, max: 0.15, step: 0.002, def: 0 },
       { label: 'Y', key: 'adsy', path: ['viewmodel', 'adsPos', 1], min: -0.2, max: 0.1, step: 0.002, def: 0 },
       { label: 'Z', key: 'adsz', path: ['viewmodel', 'adsPos', 2], min: -1.3, max: -0.2, step: 0.005, def: -1.15 },
+    ],
+  },
+  {
+    title: '开镜旋转（度）',
+    items: [
+      { label: '俯仰 P', key: 'adsP', path: ['viewmodel', 'adsRot', 0], min: -25, max: 25, step: 0.5, deg: true, def: 0 },
+      { label: '偏航 Y', key: 'adsYaw', path: ['viewmodel', 'adsRot', 1], min: -25, max: 25, step: 0.5, deg: true, def: 0 },
+      { label: '横滚 R', key: 'adsR', path: ['viewmodel', 'adsRot', 2], min: -25, max: 25, step: 0.5, deg: true, def: 0 },
     ],
   },
   {
@@ -80,30 +95,68 @@ let pristine = null;
 
 function readVal(d) {
   const v = get(cfg, d.path);
+  if (d.type === 'check') return !!v;
   return d.deg ? v * DEG : v;
 }
 function writeVal(d, raw) {
+  if (d.type === 'check') {
+    set(cfg, d.path, !!raw);
+    if (d.key === 'dbg' && window.__setDbg) window.__setDbg(!!raw);
+    return;
+  }
   const v = Number(raw);
   if (Number.isNaN(v)) return;
   set(cfg, d.path, d.deg ? v / DEG : v);
 }
 function isDefault(d) {
   const cur = readVal(d);
+  if (d.type === 'check') return cur === d.def;
   return Math.abs(cur - d.def) < (d.step || 0.01) * 0.5;
 }
+/** URL 显式带过的参数以 URL 为准，面板控件置灰，只如实反映生效值 */
+const urlLocked = (d) => !!(window.__urlKeys && window.__urlKeys.has(d.key));
 
-function rowEl(d) {
+function checkRow(d) {
   const row = document.createElement('div');
   row.className = 'trow';
+  const locked = urlLocked(d);
   const val = readVal(d);
   row.innerHTML = `
     <div class="trow-head">
       <span class="tlabel">${d.label}</span>
-      <span class="tval"><input type="number" step="${d.step}" min="${d.min}" max="${d.max}" value="${(+val).toFixed(3)}" /></span>
+      <label class="tcheck"><input type="checkbox" ${val ? 'checked' : ''} ${locked ? 'disabled' : ''} /></label>
+      <span class="tval">${val ? '开' : '关'}</span>
+      <span class="tdef">默认 ${d.def ? '开' : '关'}</span>
+      <button class="treset" title="回默认" ${locked ? 'disabled' : ''}>↺</button>
+    </div>`;
+  const box = row.querySelector('input[type=checkbox]');
+  const valEl = row.querySelector('.tval');
+  const reset = row.querySelector('.treset');
+  const sync = () => {
+    const v = readVal(d);
+    box.checked = v;
+    valEl.textContent = v ? '开' : '关';
+    row.classList.toggle('nondef', !isDefault(d));
+  };
+  box.addEventListener('change', () => { writeVal(d, box.checked); sync(); });
+  reset.addEventListener('click', () => { writeVal(d, d.def); sync(); });
+  sync();
+  return row;
+}
+
+function numRow(d) {
+  const row = document.createElement('div');
+  row.className = 'trow';
+  const locked = urlLocked(d);
+  const val = readVal(d);
+  row.innerHTML = `
+    <div class="trow-head">
+      <span class="tlabel">${d.label}</span>
+      <span class="tval"><input type="number" step="${d.step}" min="${d.min}" max="${d.max}" value="${(+val).toFixed(3)}" ${locked ? 'disabled' : ''} /></span>
       <span class="tdef">默认 ${(+d.def).toFixed(3)}</span>
-      <button class="treset" title="回默认">↺</button>
+      <button class="treset" title="回默认" ${locked ? 'disabled' : ''}>↺</button>
     </div>
-    <input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${(+val).toFixed(4)}" />`;
+    <input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${(+val).toFixed(4)}" ${locked ? 'disabled' : ''} />`;
 
   const slider = row.querySelector('input[type=range]');
   const num = row.querySelector('input[type=number]');
@@ -123,6 +176,10 @@ function rowEl(d) {
   return row;
 }
 
+function rowEl(d) {
+  return d.type === 'check' ? checkRow(d) : numRow(d);
+}
+
 function build() {
   const box = document.getElementById('panel-rows');
   box.innerHTML = '';
@@ -133,14 +190,6 @@ function build() {
     box.appendChild(title);
     for (const d of g.items) box.appendChild(rowEl(d));
   }
-
-  // 显示手臂开关
-  const armRow = document.createElement('div');
-  armRow.className = 'trow';
-  armRow.innerHTML = `<label class="tcheck"><input type="checkbox" ${cfg.viewmodel.showArms ? 'checked' : ''} /> 显示手臂（?arms=1）</label>`;
-  const chk = armRow.querySelector('input');
-  chk.addEventListener('change', () => { cfg.viewmodel.showArms = chk.checked; });
-  box.appendChild(armRow);
 
   // 导出区
   const exp = document.createElement('div');
@@ -166,9 +215,12 @@ function allDescriptors() { return GROUPS.flat((g) => g.items); }
 function buildUrl() {
   const q = new URLSearchParams();
   for (const d of allDescriptors()) {
-    if (!isDefault(d)) q.set(d.key, (+readVal(d)).toFixed(4));
+    if (d.type === 'check') {
+      if (readVal(d)) q.set(d.key, '1');
+    } else if (!isDefault(d)) {
+      q.set(d.key, (+readVal(d)).toFixed(4));
+    }
   }
-  if (cfg.viewmodel.showArms) q.set('arms', '1');
   const s = q.toString();
   return s ? `?${s}` : '（全部为默认值，无需参数）';
 }
@@ -186,8 +238,10 @@ const roundNum = (v) => (typeof v === 'number' ? +v.toFixed(4) : v);
 
 function buildJson() {
   const out = {};
-  for (const d of allDescriptors()) assignPath(out, d.path, roundNum(get(cfg, d.path)));
-  out.viewmodel.showArms = !!cfg.viewmodel.showArms;
+  for (const d of allDescriptors()) {
+    const raw = get(cfg, d.path);
+    assignPath(out, d.path, d.type === 'check' ? !!raw : roundNum(raw));
+  }
   return JSON.stringify(out, null, 2);
 }
 

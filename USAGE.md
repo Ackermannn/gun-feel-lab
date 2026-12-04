@@ -21,9 +21,10 @@ node serve.js          # http://127.0.0.1:8080/，必须走 http
 
 ## 摆位面板
 
-- 注册表驱动：`src/panel.js` 的 `GROUPS` 数组，每项 `{ label, key, path, min, max, step, deg, def }`；加参数只需加一项。
-- 滑杆与数字框双向同步；每行显示当前值/默认值，↺ 回默认；改动实时生效，不刷新页面。
-- 导出：复制 URL 参数 / 复制 JSON 片段 / 落地 `panel-export.json`；最近一次导出在 `window.__lastPanelExport = { url, json }`。
+- 注册表驱动：`src/panel.js` 的 `GROUPS` 数组，每项 `{ label, key, path, min, max, step, deg, def, type }`；数值项默认滑杆+数字框，`type:'check'` 为开关；加参数只需加一项。
+- 滑杆与数字框双向同步；每个控件旁显示当前值/默认值，↺ 回默认；改动实时生效，不刷新页面。
+- URL 同名参数优先：URL 显式带过的参数，面板控件置灰，只如实反映生效值。
+- 导出：复制 URL 参数 / 复制 JSON 片段 / 落地 `panel-export.json`（浏览器下载目录）；最近一次导出在 `window.__lastPanelExport = { url, json }`。
 
 ## URL 参数 → config 字段映射
 
@@ -34,10 +35,12 @@ node serve.js          # http://127.0.0.1:8080/，必须走 http
 | `?hipx/hipy/hipz=` | `viewmodel.hipPos[0..2]` | 米 |
 | `?hipP/hipYaw/hipR=` | `viewmodel.hipRot[0..2]` | 度（内部存弧度） |
 | `?adsx/adsy/adsz=` | `viewmodel.adsPos[0..2]` | 米 |
+| `?adsP/adsYaw/adsR=` | `viewmodel.adsRot[0..2]` | 度（内部存弧度） |
 | `?ax/ay/az=` | `viewmodel.armsOffset[0..2]` | 米 |
 | `?as=` | `viewmodel.armsScale` | 系数 |
 | `?ap/ayaw/ar=` | `viewmodel.armsRot[0..2]` | 度（内部存弧度） |
 | `?arms=1` | `viewmodel.showArms` | 开关 |
+| `?dbg=1` / `#dbg` | `viewmodel.showDbg` | 开关 |
 | `?thp=` | `range.down.hp` | 血量 |
 | `?tfall=` | `range.down.fallMs` | 毫秒 |
 | `?tdown=` | `range.down.downMs` | 毫秒 |

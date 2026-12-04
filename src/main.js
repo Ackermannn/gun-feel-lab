@@ -39,16 +39,22 @@ async function boot() {
   window.__tuning = cfg;
   // 调试用：URL 覆盖摆位，?hipx=&hipy=&hipz=&adsx=&adsy=&adsz=
   const q = new URLSearchParams(location.search);
+  const urlKeys = new Set(q.keys());
   for (const k of ['hipx', 'hipy', 'hipz']) {
     if (q.has(k)) cfg.viewmodel.hipPos[['hipx', 'hipy', 'hipz'].indexOf(k)] = parseFloat(q.get(k));
   }
   for (const k of ['adsx', 'adsy', 'adsz']) {
     if (q.has(k)) cfg.viewmodel.adsPos[['adsx', 'adsy', 'adsz'].indexOf(k)] = parseFloat(q.get(k));
   }
-  // 角度覆盖（单位：度）：?hipP=俯仰&hipYaw=偏航&hipR=横滚
+  // 角度覆盖（单位：度）：?hipP=俯仰&hipYaw=偏航&hipR=横滚；开镜旋转 ?adsP/adsYaw/adsR=
+  cfg.viewmodel.adsRot = [...(cfg.viewmodel.adsRot || [0, 0, 0])];
   const rotKeys = { hipP: 0, hipYaw: 1, hipR: 2 };
   for (const [k, idx] of Object.entries(rotKeys)) {
     if (q.has(k)) cfg.viewmodel.hipRot[idx] = parseFloat(q.get(k)) * Math.PI / 180;
+  }
+  const adsRotKeys = { adsP: 0, adsYaw: 1, adsR: 2 };
+  for (const [k, idx] of Object.entries(adsRotKeys)) {
+    if (q.has(k)) cfg.viewmodel.adsRot[idx] = parseFloat(q.get(k)) * Math.PI / 180;
   }
   if (q.has('arms')) cfg.viewmodel.showArms = q.get('arms') === '1';
   if (q.has('mz')) cfg.viewmodel.forceMuzzleSign = parseFloat(q.get('mz'));
@@ -70,9 +76,17 @@ async function boot() {
   for (const [qk, key] of Object.entries(downKeys)) {
     if (q.has(qk)) cfg.range.down[key] = parseFloat(q.get(qk));
   }
-  // 调试面板只在 ?dbg=1 或 #dbg 时显示
+  // 调试面板只在 ?dbg=1 或 #dbg 时显示；状态落进 cfg 供面板读写
   const showDbg = q.get('dbg') === '1' || location.hash === '#dbg';
+  cfg.viewmodel.showDbg = showDbg;
   if (hud.dbg && !showDbg) hud.dbg.style.display = 'none';
+  // 面板开关钩子：URL 已显式指定的参数由面板标记为锁定（见 panel.js）
+  if (location.hash === '#dbg') urlKeys.add('dbg');
+  window.__urlKeys = urlKeys;
+  window.__setDbg = (on) => {
+    cfg.viewmodel.showDbg = !!on;
+    if (hud.dbg) hud.dbg.style.display = on ? '' : 'none';
+  };
   const forceAds = q.get('ads') === '1';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));

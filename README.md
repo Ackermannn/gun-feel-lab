@@ -94,8 +94,10 @@ URL 覆盖（参数名与面板一致）：`?thp=`、`?tfall=`、`?tdown=`、`?t
 
 - 滑杆拖动与数字输入框**双向同步**；每行显示当前值与默认值，非默认值高亮；↺ 一键回默认。
 - 改动实时回填 `cfg`，不刷新页面、不重建几何材质。
-- 覆盖参数：枪身缩放 K、腰射位置 xyz、腰射旋转 p/y/r（度）、开镜位置 xyz、手臂偏移 xyz、手臂缩放、手臂旋转 p/y/r（度）、viewmodel FOV，以及上表全部靶击倒参数；另有「显示手臂」开关。
-- **导出**：底部三个按钮——复制 URL 查询串、复制可写回 config 的 JSON 片段、落地 `panel-export.json`（Blob 下载）。URL 只带非默认值；JSON 含 `viewmodel` 段与 `range.down` 段，旋转在 JSON 内为弧度。最近一次导出暂存在 `window.__lastPanelExport = { url, json }` 供脚本读取。
+- 覆盖参数：枪身缩放 K、viewmodel FOV、腰射位置 xyz、腰射旋转 p/y/r（度）、开镜位置 xyz、开镜旋转 p/y/r（度）、手臂偏移 xyz、手臂缩放、手臂旋转 p/y/r（度），以及上表全部靶击倒参数；另有两个开关：「显示手臂」（`showArms`）、「调试行」（`showDbg`）。
+- 开关与滑杆同一张注册表生成（`type:'check'` 区分）；每个控件旁显示当前值与默认值，↺ 回默认。URL 同名参数出现时以 URL 为准，对应控件置灰、只如实反映生效值；开关在 URL 串里按 `arms=1` / `dbg=1` 出现，JSON 片段里按 config 字段出现。
+- **导出**：底部三个按钮——复制 URL 查询串、复制可写回 config 的 JSON 片段、落地 `panel-export.json`（Blob 下载到浏览器下载目录；浏览器沙箱不能直接写仓库 `metrics/`）。URL 只带非默认值；JSON 含 `viewmodel` 段与 `range.down` 段，旋转在 JSON 内为弧度。最近一次导出暂存在 `window.__lastPanelExport = { url, json }` 供脚本读取。
+- 面板开合不抢指针锁：P 仅显隐面板，WASD、开镜、射击照常可用。
 
 ## 参数默认值清单
 
@@ -108,7 +110,9 @@ URL 覆盖（参数名与面板一致）：`?thp=`、`?tfall=`、`?tdown=`、`?t
 | `viewmodel.hipPos` | [0.13, -0.16, -0.80] | 腰射位置 | 既有默认，未改 |
 | `viewmodel.hipRot` | [0.0698, 0.1745, -0.1571] | 腰射旋转（弧度） | 既有默认，未改 |
 | `viewmodel.adsPos` | [0, 0, -1.15] | 开镜位置 | 既有默认，未改 |
+| `viewmodel.adsRot` | [0, 0, 0] | 开镜旋转（弧度） | 既有默认，未改 |
 | `viewmodel.showArms` | false | 手臂蒙皮显隐 | 既有默认，未改 |
+| `viewmodel.showDbg` | false | 底部调试行显隐 | 既有行为，默认隐藏，未改 |
 | `viewmodel.armsOffset` | [0, 0, 0] | 手臂偏移（面板/URL 可调） | 本轮补运行期兜底默认 |
 | `viewmodel.armsRot` | [0, 0, 0] | 手臂旋转（弧度，面板按度显示） | 本轮补运行期兜底默认 |
 | `viewmodel.armsScale` | 1 | 手臂缩放 | 本轮补运行期兜底默认 |
@@ -259,6 +263,7 @@ node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15
 | `?exp=<num>` | 覆盖 `toneMappingExposure`，默认 1.2 | `main.js` |
 | `?hipx/hipy/hipz=`、`?adsx/adsy/adsz=` | 覆盖腰射/开镜位置分量 | `main.js` |
 | `?hipP/hipYaw/hipR=` | 覆盖腰射角度（单位：度） | `main.js` |
+| `?adsP/adsYaw/adsR=` | 覆盖开镜旋转 p/y/r（单位：度） | `main.js` / `panel.js` |
 | `?arms=1` | 临时显示手臂蒙皮网格（`viewmodel.showArms`，默认关） | `main.js` |
 | `?ax/ay/az=` | 覆盖手臂偏移 xyz | `main.js` / `panel.js` |
 | `?as=` | 覆盖手臂缩放系数（默认 1） | `main.js` / `panel.js` |
