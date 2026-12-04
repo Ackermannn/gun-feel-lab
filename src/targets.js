@@ -88,16 +88,31 @@ export class Range {
       pole.position.set(0, (cfg.range.eyeHeight + 0.12 - spec.h) / 2, -0.02);
       rig.add(pole);
 
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.02, 0.22, 24),
-        new THREE.MeshBasicMaterial({ color: 0x2b3540, transparent: true, opacity: 0.75, side: THREE.DoubleSide }),
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(0, 0.002, 0);
-      rig.add(ring);
+      // 底座几何由 range.base 配置驱动：square（方形座）/ ring（圆环）/ 省略则不落地座
+      const baseCfg = cfg.range.base || {};
+      const baseShape = baseCfg.shape || 'ring';
+      const baseMat = new THREE.MeshBasicMaterial({
+        color: baseCfg.color ?? 0x2b3540,
+        transparent: true,
+        opacity: baseCfg.opacity ?? 0.75,
+        side: THREE.DoubleSide,
+      });
+      let base = null;
+      if (baseShape === 'square') {
+        const side = baseCfg.side ?? 0.4;
+        const thick = baseCfg.thickness ?? 0.012;
+        base = new THREE.Mesh(new THREE.BoxGeometry(side, thick, side), baseMat);
+        base.position.set(0, thick / 2, 0);
+      } else if (baseShape === 'ring') {
+        const outer = baseCfg.side ?? 0.44;
+        base = new THREE.Mesh(new THREE.RingGeometry(0.02, outer / 2, 24), baseMat);
+        base.rotation.x = -Math.PI / 2;
+        base.position.set(0, 0.002, 0);
+      }
+      if (base) rig.add(base);
 
       this.items.push({
-        spec, rig, plane, pole, ring,
+        spec, rig, plane, pole, base,
         flash: 0,
         hp: this.def.hp,
         state: 'up',
