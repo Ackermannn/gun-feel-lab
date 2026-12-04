@@ -50,7 +50,8 @@
   "viewmodel": {
     "hipPos": [0.13, -0.16, -0.80],
     "hipRot": [0.0698, 0.1745, -0.1571],
-    "adsPos": [0.0, 0.0, -1.15],
+    "adsPos": [0.0, 0.0, 0.0],
+    "eyeRelief": 0.117,
     "adsRot": [0, 0, 0],
     "vmFov": 60,
     "showArms": false,

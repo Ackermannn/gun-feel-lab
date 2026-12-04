@@ -41,14 +41,15 @@ const approach = (cur, target, step) => (cur < target ? Math.min(target, cur + s
 async function boot() {
   const cfg = await loadTuning('./config/');
   window.__tuning = cfg;
-  // 调试用：URL 覆盖摆位，?hipx=&hipy=&hipz=&adsx=&adsy=&adsz=
+  // 调试用：URL 覆盖摆位，?hipx=&hipy=&hipz=&adsx=&adsy=（轴向目距走 ?eyeRelief=）
   const q = new URLSearchParams(location.search);
   const urlKeys = new Set(q.keys());
   for (const k of ['hipx', 'hipy', 'hipz']) {
     if (q.has(k)) cfg.viewmodel.hipPos[['hipx', 'hipy', 'hipz'].indexOf(k)] = parseFloat(q.get(k));
   }
-  for (const k of ['adsx', 'adsy', 'adsz']) {
-    if (q.has(k)) cfg.viewmodel.adsPos[['adsx', 'adsy', 'adsz'].indexOf(k)] = parseFloat(q.get(k));
+  // adsPos 只承担开镜左右/上下偏移；轴向目距归 eyeRelief 独占（旧链接里的 adsz 不再解析）
+  for (const k of ['adsx', 'adsy']) {
+    if (q.has(k)) cfg.viewmodel.adsPos[['adsx', 'adsy'].indexOf(k)] = parseFloat(q.get(k));
   }
   // 角度覆盖（单位：度）：?hipP=俯仰&hipYaw=偏航&hipR=横滚；开镜旋转 ?adsP/adsYaw/adsR=
   cfg.viewmodel.adsRot = [...(cfg.viewmodel.adsRot || [0, 0, 0])];
@@ -528,13 +529,17 @@ async function boot() {
       const aim = vm.aimPoint || new THREE.Vector3();
       const adjKey = `${vmCfg.modelScaleK}|${vmCfg.vmFov}`;
       if (!vm.adsAdj || vm._adjKey !== adjKey) {
-        vm.adsAdj = new THREE.Vector3(-aim.x, -aim.y, vmCfg.adsPos[2]);
+        // 兜底基准只补偿照门左右/上下到屏幕中心；轴向目距由 eyeRelief 独占
+        vm.adsAdj = new THREE.Vector3(-aim.x, -aim.y, 0);
         vm._adjKey = adjKey;
       }
+      // eyeRelief = 眼睛到后照门的轴向距离（米，正值）；照门平面落在 -relief，
+      // 枪根 z 按照门在 root 系里的局部 z 反推。改 eyeRelief 只动轴向，不动 x/y。
+      const relief = Number(vmCfg.eyeRelief ?? 0.117);
       const adsBase = [
         vm.adsAdj.x + vmCfg.adsPos[0],
         vm.adsAdj.y + vmCfg.adsPos[1],
-        vmCfg.adsPos[2],
+        -relief - aim.z,
       ];
       const basePos = lerp3(vmCfg.hipPos, adsBase, ads);
       const baseRot = lerp3(vmCfg.hipRot, vmCfg.adsRot, ads);
