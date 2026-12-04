@@ -6,7 +6,7 @@
   "adsPreview": false,
   "hipPreview": false,
   "sprintPreview": false,
-  "scene": { "ambient": 6 },
+  "scene": { "ambient": 12 },
   "damage": { "body": 34, "head": 60, "limb": 25 },
   "timing": {
     "adsMs": 240,
@@ -33,7 +33,7 @@
   },
   "camera": {
     "hipFov": 90,
-    "adsFov": 82,
+    "adsFov": 80,
     "fovPunchDeg": 1.2,
     "shakeAmpDeg": 0.35,
     "shakeDecay": 9
@@ -48,13 +48,13 @@
     "boundsZ": [-27, 10]
   },
   "viewmodel": {
-    "hipPos": [0.13, -0.16, -0.80],
-    "hipRot": [0.0698, 0.1745, -0.1571],
-    "adsPos": [0.0, 0.0, 0.0],
-    "eyeRelief": 0.117,
-    "adsRot": [0, 0, 0],
-    "vmFov": 60,
-    "showArms": false,
+    "hipPos": [0.13, -0.155, -0.695],
+    "hipRot": [0.096, 0.1571, 0.2094],
+    "adsPos": [-0.058, -0.02, 0.0],
+    "eyeRelief": 0.06,
+    "adsRot": [0.0524, 0.096, 0.0087],
+    "vmFov": 49,
+    "showArms": true,
     "swayPosGain": 90,
     "swayRotGain": 14,
     "maxSwayPos": 0.02,
@@ -64,12 +64,12 @@
     "kickBack": 0.035,
     "kickRotDeg": 2.4,
     "adsStabilityK": 1,
-    "sprintRot": [0.22, -0.55, 0.1],
-    "gunLength": 0.75,
-    "modelScaleK": 1.4,
-    "armsOffset": [0, 0, 0],
-    "armsScale": 1,
-    "armsRot": [0, 0, 0]
+    "sprintRot": [0.4276, 0.3229, -0.0873],
+    "gunLength": 0.65,
+    "modelScaleK": 1.72,
+    "armsOffset": [-0.055, 0.005, 0],
+    "armsScale": 1.04,
+    "armsRot": [-0.0087, -0.0698, 0.0175]
   },
   "anim": {
     "idle": "Idle",
@@ -104,6 +104,6 @@
     ],
     "eyeHeight": 1.65,
     "base": { "shape": "square", "side": 0.40, "thickness": 0.012, "color": "#2b3540", "opacity": 0.75 },
-    "down": { "hp": 100, "fallMs": 350, "downMs": 4000, "standUpMs": 600, "fallAngleDeg": 90 }
+    "down": { "hp": 90, "fallMs": 340, "downMs": 3600, "standUpMs": 600, "fallAngleDeg": 90 }
   }
 }

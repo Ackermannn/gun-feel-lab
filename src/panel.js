@@ -25,47 +25,47 @@ export const GROUPS = [
   {
     title: '场景灯光',
     items: [
-      { label: '环境光强度', key: 'amb', path: ['scene', 'ambient'], min: 0, max: 12, step: 0.5, def: 6, hint: '0 = 原始暗档（地面 18.5）；默认 6（地面 27.2）；只提世界漫反射，不影响枪身视角光' },
+      { label: '环境光强度', key: 'amb', path: ['scene', 'ambient'], min: 0, max: 24, step: 0.5, def: 6, hint: '0 = 原始暗档（地面 18.5）；默认 6（地面 27.2）；只提世界漫反射，不影响枪身视角光；超过 20 会过曝' },
     ],
   },
   {
     title: '枪身缩放',
     items: [
-      { label: '缩放 K', key: 'k', path: ['viewmodel', 'modelScaleK'], min: 0.6, max: 2.2, step: 0.01, def: 1.4 },
-      { label: '视角 FOV', key: 'vmfov', path: ['viewmodel', 'vmFov'], min: 30, max: 90, step: 1, def: 60 },
+      { label: '缩放 K', key: 'k', path: ['viewmodel', 'modelScaleK'], min: 0.6, max: 3.0, step: 0.01, def: 1.4 },
+      { label: '视角 FOV', key: 'vmfov', path: ['viewmodel', 'vmFov'], min: 30, max: 120, step: 1, def: 60 },
     ],
   },
   {
     title: '腰射位置',
     items: [
-      { label: 'X', key: 'hipx', path: ['viewmodel', 'hipPos', 0], min: -0.3, max: 0.3, step: 0.005, def: 0.13 },
-      { label: 'Y', key: 'hipy', path: ['viewmodel', 'hipPos', 1], min: -0.35, max: 0.1, step: 0.005, def: -0.16 },
-      { label: 'Z', key: 'hipz', path: ['viewmodel', 'hipPos', 2], min: -0.9, max: -0.1, step: 0.005, def: -0.8 },
+      { label: 'X', key: 'hipx', path: ['viewmodel', 'hipPos', 0], min: -0.6, max: 0.6, step: 0.005, def: 0.13 },
+      { label: 'Y', key: 'hipy', path: ['viewmodel', 'hipPos', 1], min: -0.6, max: 0.6, step: 0.005, def: -0.16 },
+      { label: 'Z', key: 'hipz', path: ['viewmodel', 'hipPos', 2], min: -1.2, max: 0.2, step: 0.005, def: -0.8 },
     ],
   },
   {
     title: '腰射旋转（度）',
     items: [
-      { label: '俯仰 P', key: 'hipP', path: ['viewmodel', 'hipRot', 0], min: -25, max: 25, step: 0.5, deg: true, def: 4 },
-      { label: '偏航 Y', key: 'hipYaw', path: ['viewmodel', 'hipRot', 1], min: -25, max: 25, step: 0.5, deg: true, def: 10 },
-      { label: '横滚 R', key: 'hipR', path: ['viewmodel', 'hipRot', 2], min: -25, max: 25, step: 0.5, deg: true, def: -9 },
+      { label: '俯仰 P', key: 'hipP', path: ['viewmodel', 'hipRot', 0], min: -60, max: 60, step: 0.5, deg: true, def: 4, hint: '±60° 之外枪身出画' },
+      { label: '偏航 Y', key: 'hipYaw', path: ['viewmodel', 'hipRot', 1], min: -60, max: 60, step: 0.5, deg: true, def: 10 },
+      { label: '横滚 R', key: 'hipR', path: ['viewmodel', 'hipRot', 2], min: -60, max: 60, step: 0.5, deg: true, def: -9 },
     ],
   },
   {
     title: '瞄准模型位置',
     groupReset: true,
     items: [
-      { label: '左右', key: 'adsx', path: ['viewmodel', 'adsPos', 0], min: -0.15, max: 0.15, step: 0.002, def: 0, hint: '数值变大往右移' },
-      { label: '上下', key: 'adsy', path: ['viewmodel', 'adsPos', 1], min: -0.2, max: 0.1, step: 0.002, def: 0, hint: '数值变大往上移' },
-      { label: '前后', key: 'eyeRelief', path: ['viewmodel', 'eyeRelief'], min: 0.06, max: 0.24, step: 0.005, def: 0.117, hint: '数值越小越贴近眼睛、视野越窄；0.117 时缺口约占屏宽 8%' },
+      { label: '左右', key: 'adsx', path: ['viewmodel', 'adsPos', 0], min: -0.4, max: 0.4, step: 0.002, def: 0, hint: '数值变大往右移' },
+      { label: '上下', key: 'adsy', path: ['viewmodel', 'adsPos', 1], min: -0.4, max: 0.4, step: 0.002, def: 0, hint: '数值变大往上移' },
+      { label: '前后', key: 'eyeRelief', path: ['viewmodel', 'eyeRelief'], min: 0.03, max: 0.45, step: 0.005, def: 0.117, hint: '数值越小越贴近眼睛、视野越窄；小于 0.05 会穿模（枪怼脸）；0.117 时缺口约占屏宽 8%' },
     ],
   },
   {
     title: '开镜旋转（度）',
     items: [
-      { label: '俯仰 P', key: 'adsP', path: ['viewmodel', 'adsRot', 0], min: -25, max: 25, step: 0.5, deg: true, def: 0 },
-      { label: '偏航 Y', key: 'adsYaw', path: ['viewmodel', 'adsRot', 1], min: -25, max: 25, step: 0.5, deg: true, def: 0 },
-      { label: '横滚 R', key: 'adsR', path: ['viewmodel', 'adsRot', 2], min: -25, max: 25, step: 0.5, deg: true, def: 0 },
+      { label: '俯仰 P', key: 'adsP', path: ['viewmodel', 'adsRot', 0], min: -60, max: 60, step: 0.5, deg: true, def: 0, hint: '±60° 之外枪身出画' },
+      { label: '偏航 Y', key: 'adsYaw', path: ['viewmodel', 'adsRot', 1], min: -60, max: 60, step: 0.5, deg: true, def: 0 },
+      { label: '横滚 R', key: 'adsR', path: ['viewmodel', 'adsRot', 2], min: -60, max: 60, step: 0.5, deg: true, def: 0 },
     ],
   },
   {
@@ -79,10 +79,10 @@ export const GROUPS = [
   {
     title: '手臂缩放 / 旋转',
     items: [
-      { label: '手臂缩放', key: 'as', path: ['viewmodel', 'armsScale'], min: 0.5, max: 1.8, step: 0.01, def: 1 },
-      { label: '手臂俯仰', key: 'ap', path: ['viewmodel', 'armsRot', 0], min: -30, max: 30, step: 0.5, deg: true, def: 0 },
-      { label: '手臂偏航', key: 'ayaw', path: ['viewmodel', 'armsRot', 1], min: -30, max: 30, step: 0.5, deg: true, def: 0 },
-      { label: '手臂横滚', key: 'ar', path: ['viewmodel', 'armsRot', 2], min: -30, max: 30, step: 0.5, deg: true, def: 0 },
+      { label: '手臂缩放', key: 'as', path: ['viewmodel', 'armsScale'], min: 0.5, max: 2.0, step: 0.01, def: 1 },
+      { label: '手臂俯仰', key: 'ap', path: ['viewmodel', 'armsRot', 0], min: -60, max: 60, step: 0.5, deg: true, def: 0, hint: '±60° 之外枪身出画' },
+      { label: '手臂偏航', key: 'ayaw', path: ['viewmodel', 'armsRot', 1], min: -60, max: 60, step: 0.5, deg: true, def: 0 },
+      { label: '手臂横滚', key: 'ar', path: ['viewmodel', 'armsRot', 2], min: -60, max: 60, step: 0.5, deg: true, def: 0 },
     ],
   },
   {
@@ -98,8 +98,8 @@ export const GROUPS = [
   {
     title: '相机视场',
     items: [
-      { label: '腰射 FOV', key: 'hipFov', path: ['camera', 'hipFov'], min: 60, max: 110, step: 1, def: 90 },
-      { label: '开镜 FOV', key: 'adsFov', path: ['camera', 'adsFov'], min: 60, max: 110, step: 1, def: 82 },
+      { label: '腰射 FOV', key: 'hipFov', path: ['camera', 'hipFov'], min: 30, max: 120, step: 1, def: 90 },
+      { label: '开镜 FOV', key: 'adsFov', path: ['camera', 'adsFov'], min: 30, max: 120, step: 1, def: 82 },
       { label: '开镜过渡 ms', key: 'adsMs', path: ['timing', 'adsMs'], min: 80, max: 600, step: 10, def: 240 },
     ],
   },
@@ -125,9 +125,9 @@ export const GROUPS = [
   {
     title: '冲刺姿态',
     items: [
-      { label: '俯仰 P', key: 'sprintP', path: ['viewmodel', 'sprintRot', 0], min: -25, max: 25, step: 0.5, deg: true, def: 12.6 },
+      { label: '俯仰 P', key: 'sprintP', path: ['viewmodel', 'sprintRot', 0], min: -60, max: 60, step: 0.5, deg: true, def: 12.6, hint: '±60° 之外枪身出画' },
       { label: '偏航 Y', key: 'sprintYaw', path: ['viewmodel', 'sprintRot', 1], min: -60, max: 60, step: 0.5, deg: true, def: -31.5 },
-      { label: '横滚 R', key: 'sprintR', path: ['viewmodel', 'sprintRot', 2], min: -25, max: 25, step: 0.5, deg: true, def: 5.7 },
+      { label: '横滚 R', key: 'sprintR', path: ['viewmodel', 'sprintRot', 2], min: -60, max: 60, step: 0.5, deg: true, def: 5.7 },
     ],
   },
   {
