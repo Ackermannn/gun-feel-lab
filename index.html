@@ -72,6 +72,29 @@
   .row label { display: flex; justify-content: space-between; color: var(--dim); margin-bottom: 4px; }
   .row input[type=range] { width: 100%; accent-color: #ffb257; }
   .hint { color: #5f6b78; font-size: 11px; line-height: 1.7; margin-top: 10px; }
+
+  /* ---------- 摆位面板 ---------- */
+  .tgroup { color: var(--accent); letter-spacing: .08em; font-size: 12px; margin: 12px 0 6px; }
+  .trow { margin: 8px 0; }
+  .trow-head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+  .tlabel { flex: 0 0 64px; color: var(--dim); font-size: 12px; }
+  .tval input { width: 64px; background: #1b232c; border: 1px solid var(--line); color: var(--ink);
+    border-radius: 5px; padding: 3px 5px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .tdef { flex: 1; color: #5f6b78; font-size: 11px; text-align: right; }
+  .treset { background: #1b232c; border: 1px solid var(--line); color: var(--dim); border-radius: 5px;
+    width: 22px; height: 22px; cursor: pointer; }
+  .treset:hover { color: var(--ink); }
+  .trow input[type=range] { width: 100%; accent-color: var(--accent); }
+  .trow.nondef .tlabel { color: var(--ink); }
+  .tcheck { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 12px; cursor: pointer; }
+  .texport { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .tbtns { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .tbtns button { background: #1b232c; border: 1px solid var(--line); color: var(--ink); border-radius: 6px;
+    padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  .tbtns button:hover { border-color: var(--accent); }
+  #exp-out { width: 100%; background: #141a21; border: 1px solid var(--line); color: var(--ink);
+    border-radius: 6px; padding: 8px; font-size: 11px; font-family: ui-monospace, monospace; resize: vertical; }
+  .thint { color: #5f6b78; font-size: 11px; line-height: 1.6; margin-top: 6px; }
 </style>
 <script type="importmap">
 {
@@ -100,7 +123,7 @@
 <div id="panel">
   <h2>参数面板</h2>
   <div id="panel-rows"></div>
-  <div class="hint">拖动即时生效，刷新会重置。改完按 F2 导出 metrics.json。</div>
+  <div class="hint">滑杆 / 数字框即时生效，刷新重置；P 开合面板。底部可复制 URL 参数、复制 JSON 片段或落地 panel-export.json。</div>
 </div>
 
 <div id="start">
