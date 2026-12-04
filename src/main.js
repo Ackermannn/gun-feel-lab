@@ -25,6 +25,12 @@ const hud = {
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerp3 = (a, b, t) => new THREE.Vector3(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
 const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+// 手臂枢轴临时对象（帧循环复用，避免每帧分配）
+const _armOffset = new THREE.Vector3();
+const _armQuat = new THREE.Quaternion();
+const _armScale = new THREE.Vector3();
+const _armPivot = new THREE.Matrix4();
+const _armEuler = new THREE.Euler();
 /** 按步长逼近目标，不越过 */
 const approach = (cur, target, step) => (cur < target ? Math.min(target, cur + step) : Math.max(target, cur - step));
 
@@ -48,6 +54,22 @@ async function boot() {
   if (q.has('mz')) cfg.viewmodel.forceMuzzleSign = parseFloat(q.get('mz'));
   if (q.has('gunlen')) cfg.viewmodel.gunLength = parseFloat(q.get('gunlen'));
   if (q.has('k')) cfg.viewmodel.modelScaleK = parseFloat(q.get('k'));
+  if (q.has('vmfov')) cfg.viewmodel.vmFov = parseFloat(q.get('vmfov'));
+  // 手臂独立摆位（默认中性，不改动 config 默认手感）
+  cfg.viewmodel.armsOffset = [...(cfg.viewmodel.armsOffset || [0, 0, 0])];
+  cfg.viewmodel.armsRot = [...(cfg.viewmodel.armsRot || [0, 0, 0])];
+  cfg.viewmodel.armsScale = cfg.viewmodel.armsScale ?? 1;
+  const armPosKeys = { ax: 0, ay: 1, az: 2 };
+  for (const [k, i] of Object.entries(armPosKeys)) if (q.has(k)) cfg.viewmodel.armsOffset[i] = parseFloat(q.get(k));
+  const armRotKeys = { ap: 0, ayaw: 1, ar: 2 };
+  for (const [k, i] of Object.entries(armRotKeys)) if (q.has(k)) cfg.viewmodel.armsRot[i] = parseFloat(q.get(k)) * Math.PI / 180;
+  if (q.has('as')) cfg.viewmodel.armsScale = parseFloat(q.get('as'));
+  // 靶子击倒参数覆盖（range.down）
+  cfg.range.down = { ...(cfg.range.down || {}) };
+  const downKeys = { thp: 'hp', tfall: 'fallMs', tdown: 'downMs', tstand: 'standUpMs', tangle: 'fallAngleDeg' };
+  for (const [qk, key] of Object.entries(downKeys)) {
+    if (q.has(qk)) cfg.range.down[key] = parseFloat(q.get(qk));
+  }
   // 调试面板只在 ?dbg=1 或 #dbg 时显示
   const showDbg = q.get('dbg') === '1' || location.hash === '#dbg';
   if (hud.dbg && !showDbg) hud.dbg.style.display = 'none';
@@ -103,7 +125,7 @@ async function boot() {
 
   // ---------- viewmodel 场景（独立相机 + 后渲染） ----------
   const vmScene = new THREE.Scene();
-  const vmCamera = new THREE.PerspectiveCamera(q.has('vmfov') ? parseFloat(q.get('vmfov')) : (cfg.viewmodel.vmFov || 70), innerWidth / innerHeight, 0.01, 3);
+  const vmCamera = new THREE.PerspectiveCamera(cfg.viewmodel.vmFov || 70, innerWidth / innerHeight, 0.01, 3);
   vmScene.add(new THREE.HemisphereLight(0xb8c8d8, 0x2a3038, 1.6));
   const vmKey = new THREE.DirectionalLight(0xfff4e2, 4.5); vmKey.position.set(0.6, 1.2, 0.8);
   const vmFill = new THREE.DirectionalLight(0x8fb4ff, 2.0); vmFill.position.set(-0.8, 0.3, 0.5);
@@ -144,7 +166,7 @@ async function boot() {
     console.log('[weapon]', vm.meta);
   } catch (err) {
     showToast('assets/weapon.glb 没找到或解析失败：' + err.message + '（把 glb 放进 assets/ 再刷新）', 6000);
-    console.error(err);
+    console.error('[weapon] load failed', err && err.stack || err);
   }
 
   // ---------- 姿态状态 ----------
@@ -184,15 +206,19 @@ async function boot() {
 
     const res = castShot(origin, d, range.boxes());
     if (res.hit) {
-      metrics.hits += 1;
-      if (res.part === 'head') metrics.headshots += 1;
-      range.hit(res.target.id);
-      feedback.onHit(res.part);
-      audio.hit();
-      burstHits += 1;
-      if (metrics.ttkMs === null && burstHits >= 3 && burstStart !== null) {
-        metrics.ttkMs = Math.round(performance.now() - burstStart);
+      const dmg = damageFor(cfg, res.part);
+      const applied = range.applyHit(res.target.id, res.part, dmg);
+      if (!applied.absorbed) {
+        metrics.hits += 1;
+        if (res.part === 'head') metrics.headshots += 1;
+        feedback.onHit(res.part);
+        audio.hit();
+        burstHits += 1;
+        if (metrics.ttkMs === null && burstHits >= 3 && burstStart !== null) {
+          metrics.ttkMs = Math.round(performance.now() - burstStart);
+        }
       }
+      if (applied.killed) audio.down();
     }
     // 枪口焰 + 弹壳 + 曳光
     const muzzleLocal = new THREE.Vector3(0, 0.02, -(cfg.viewmodel.gunLength * 0.5));
@@ -361,7 +387,20 @@ async function boot() {
         baseRot.y + (weapon.state === 'sprint' ? vmCfg.sprintRot[1] : 0),
         baseRot.z + (weapon.state === 'sprint' ? vmCfg.sprintRot[2] : 0),
       );
+      // 面板实时调参：枪身缩放 / 手臂枢轴 / vm fov 直接回填，不重建几何与材质
+      const targetS = (vmCfg.gunLength * (vmCfg.modelScaleK || 1)) / Math.max(vm.meta.gunMeasuredLength, 1e-6);
+      if (Math.abs(vm.wrap.scale.x - targetS) > 1e-5) vm.wrap.scale.setScalar(targetS);
+      if (Math.abs(vmCamera.fov - vmCfg.vmFov) > 1e-3) { vmCamera.fov = vmCfg.vmFov; vmCamera.updateProjectionMatrix(); }
       vm.mixer.update(dtReal);
+      // 手臂独立微调：在动画骨架之上叠加一层枢轴变换（骨骼链不重排）
+      if (vm.armBones && vm.armBones.length) {
+        _armOffset.fromArray(cfg.viewmodel.armsOffset);
+        _armEuler.set(cfg.viewmodel.armsRot[0], cfg.viewmodel.armsRot[1], cfg.viewmodel.armsRot[2]);
+        _armQuat.setFromEuler(_armEuler);
+        _armScale.setScalar(cfg.viewmodel.armsScale);
+        _armPivot.compose(_armOffset, _armQuat, _armScale);
+        for (const b of vm.armBones) b.matrixWorld.premultiply(_armPivot);
+      }
     }
 
     // ---- IDE 动画权重：跑步/静止
@@ -370,7 +409,7 @@ async function boot() {
       const idleW = wantRun ? 0 : 1;
       const runW = wantRun ? 1 : 0;
       const a = vm.actions.idle, r = vm.actions.run;
-      if (a && !a.isRunning() && a.getEffectiveWeight() < 0.01) a.play();
+      if (a && !a.isRunning()) a.play();
       if (a) a.setEffectiveWeight(lerp(a.getEffectiveWeight(), idleW, 0.15));
       if (r) {
         if (!r.isRunning()) r.play();
@@ -453,6 +492,7 @@ async function boot() {
     fire(on) { input.fireHeld = !!on; },
     aim(on) { input.aimHeld = !!on; },
     key(code, on) { if (on) input.keys.add(code); else input.keys.delete(code); },
+    reload() { input.reloadEdge = true; },
     reset() {
       metrics.shots = 0; metrics.hits = 0; metrics.headshots = 0;
       metrics.ttkMs = null; metrics.adsMs = null;
@@ -466,6 +506,7 @@ async function boot() {
       speed01: +moveState.speed01.toFixed(3),
       pos: { x: +eye.x.toFixed(2), z: +eye.z.toFixed(2) },
       audio: audio.ctx ? audio.ctx.state : 'none',
+      targets: range.status(),
     }),
   };
 }
