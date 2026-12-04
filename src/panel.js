@@ -14,7 +14,7 @@ export const GROUPS = [
   {
     title: '开关',
     items: [
-      { label: '显示手臂', key: 'arms', path: ['viewmodel', 'showArms'], def: false, type: 'check' },
+      { label: '显示手臂', key: 'arms', aliases: ['showArms'], path: ['viewmodel', 'showArms'], def: false, type: 'check' },
       { label: '调试行', key: 'dbg', path: ['viewmodel', 'showDbg'], def: false, type: 'check' },
       { label: '瞄准触发', key: 'adsmode', path: ['adsMode'], type: 'select', options: ['hold', 'toggle'], optionLabels: { hold: '按住右键瞄准', toggle: '点击切换瞄准' }, def: 'hold' },
       { label: '开镜预览', key: 'adsPreview', path: ['adsPreview'], type: 'check', exclusive: 'preview', def: false },
@@ -222,8 +222,8 @@ function isDefault(d) {
   if (d.type === 'check' || d.type === 'select') return cur === d.def;
   return Math.abs(cur - d.def) < (d.step || 0.01) * 0.5;
 }
-/** URL 显式带过的参数以 URL 为准，面板控件置灰，只如实反映生效值 */
-const urlLocked = (d) => !!(window.__urlKeys && window.__urlKeys.has(d.key));
+/** URL 显式带过的参数以 URL 为准，面板控件置灰，只如实反映生效值；别名同样视为锁定 */
+const urlLocked = (d) => !!(window.__urlKeys && (window.__urlKeys.has(d.key) || (d.aliases || []).some((a) => window.__urlKeys.has(a))));
 /** 来源：URL > 已保存(localStorage) > 默认(config) */
 function sourceOf(d) {
   if (urlLocked(d)) return 'URL';

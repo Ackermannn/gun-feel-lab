@@ -60,7 +60,9 @@ async function boot() {
   for (const [k, idx] of Object.entries(adsRotKeys)) {
     if (q.has(k)) cfg.viewmodel.adsRot[idx] = parseFloat(q.get(k)) * Math.PI / 180;
   }
-  if (q.has('arms')) cfg.viewmodel.showArms = q.get('arms') === '1';
+  // 手臂显隐：canonical 查询名 showArms，保留历史别名 arms=1 兼容旧链接
+  const armsQKey = q.has('showArms') ? 'showArms' : (q.has('arms') ? 'arms' : null);
+  if (armsQKey) { cfg.viewmodel.showArms = q.get(armsQKey) === '1'; urlKeys.add(armsQKey); }
   if (q.has('mz')) cfg.viewmodel.forceMuzzleSign = parseFloat(q.get('mz'));
   if (q.has('gunlen')) cfg.viewmodel.gunLength = parseFloat(q.get('gunlen'));
   if (q.has('k')) cfg.viewmodel.modelScaleK = parseFloat(q.get('k'));
@@ -91,9 +93,11 @@ async function boot() {
   // 注册表驱动的通用 URL 覆盖：按描述符类型/角度换算解析，新参数自动纳入
   for (const g of GROUPS) {
     for (const d of g.items) {
-      if (!q.has(d.key)) continue;
+      const qk = q.has(d.key) ? d.key : (d.aliases || []).find((a) => q.has(a));
+      if (!qk) continue;
       urlKeys.add(d.key);
-      const raw = q.get(d.key);
+      for (const a of d.aliases || []) if (q.has(a)) urlKeys.add(a);
+      const raw = q.get(qk);
       let v;
       if (d.type === 'check') v = raw === '1';
       else if (d.type === 'select') v = d.options.includes(raw) ? raw : d.def;
@@ -111,7 +115,7 @@ async function boot() {
   let restoredCount = 0;
   for (const g of GROUPS) {
     for (const d of g.items) {
-      if (urlKeys.has(d.key)) continue;
+      if (urlKeys.has(d.key) || (d.aliases || []).some((a) => urlKeys.has(a))) continue;
       const sv = savedGet(saved, d.path);
       if (sv === undefined) continue;
       setPath(cfg, d.path, d.type === 'check' ? !!sv : d.deg ? sv * DEG : sv);
