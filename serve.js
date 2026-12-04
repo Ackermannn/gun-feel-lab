@@ -39,7 +39,7 @@ const server = http.createServer((req, res) => {
     }
     res.writeHead(200, {
       'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
-      'cache-control': 'no-cache',
+      'cache-control': 'no-store, no-cache, must-revalidate',
       'access-control-allow-origin': '*',
     });
     fs.createReadStream(filePath).pipe(res);
