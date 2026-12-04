@@ -309,6 +309,16 @@ async function boot() {
     hud.spreadRing.style.width = `${px}px`;
     hud.spreadRing.style.height = `${px}px`;
   }
+  // 开镜隐藏准星：透明度跟着状态机 adsProgress 逐帧走（0=腰射可见，1=完全隐藏），
+  // 退镜随进度平滑回到原始不透明；只改 opacity，不碰散布环 width/height 直径动画。
+  function updateCrosshairOpacity(adsT) {
+    const op = clamp(1 - adsT, 0, 1);
+    for (const el of [hud.crosshair, hud.spreadRing]) {
+      if (!el) continue;
+      if (op >= 0.999) el.style.opacity = ''; // 回到 CSS 原始默认（不透明），不留内联残留
+      else el.style.opacity = op.toFixed(3);
+    }
+  }
 
   let burstStart = null, burstHits = 0;
 
@@ -589,6 +599,7 @@ async function boot() {
     feedback.update(dtReal);
     syncAmbient();
     updateCrosshair(spread.deg({ ads: weapon.isAds, speed01: moveState.speed01, airborne: false }));
+    updateCrosshairOpacity(weapon.adsProgress);
 
     // ---- HUD
     hud.ammo.textContent = `${weapon.ammo} / ${cfg.mag}`;
@@ -666,6 +677,8 @@ async function boot() {
     },
     fire(on) { input.fireHeld = !!on; },
     aim(on) { input.aimHeld = !!on; },
+    // 验收钩子：按给定开镜进度（0..1）驱动准星透明度，与帧循环调用同一函数；供 CDP 采过渡中段
+    xhairAt(adsT) { weapon.adsProgress = clamp(adsT, 0, 1); updateCrosshairOpacity(weapon.adsProgress); },
     key(code, on) { if (on) input.keys.add(code); else input.keys.delete(code); },
     reload() { input.reloadEdge = true; },
     reset() {
