@@ -20,10 +20,25 @@ function makeBullseyeTexture() {
 }
 
 const easeOutCubic = (k) => 1 - Math.pow(1 - k, 3);
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+/**
+ * 倒地角度：前 72% 行程快速倒下（easeOutCubic），落地后留一个 10% 的小幅回弹缓冲，
+ * 最后回到最终躺平角；角度幅值不会超过最终角，避免牌面扎进地面。
+ */
+function fallAngle(k, final) {
+  const a = easeOutCubic(clamp01(k / 0.72));
+  const bounceT = clamp01((k - 0.72) / 0.28);
+  const lift = 0.10 * Math.sin(Math.PI * bounceT);
+  return final * (a - lift);
+}
 
 /**
  * 靶场：每靶独立累计伤害，致死绕底边向后翻倒，倒地期间不参与命中判定，
  * 停留 downMs 后自动起身；横移靶的横移相位由 this.time 连续驱动，起身不跳变。
+ *
+ * 四态：up（立着，可命中）→ falling（翻倒中，不可命中）→ down（躺平，不可命中）
+ *       → standing（起身中，不可命中）→ up（回满血量，恢复可命中）。
  */
 export class Range {
   constructor(cfg, scene) {
@@ -35,14 +50,16 @@ export class Range {
     scene.add(this.group);
     this.items = [];
 
+    // 构造时的默认值仅作兜底；每帧 update 会实时从 cfg.range.down 重读，缺字段回落到这里
     const down = cfg.range.down || {};
-    this.down = {
+    this.def = {
       hp: down.hp ?? 100,
       fallMs: down.fallMs ?? 350,
       downMs: down.downMs ?? 4000,
       standUpMs: down.standUpMs ?? 600,
       fallAngleDeg: down.fallAngleDeg ?? 90,
     };
+    this.down = { ...this.def };
 
     for (const spec of this.specs) {
       // 以靶底边地面为枢轴，翻倒/起身都绕这个轴
@@ -57,6 +74,7 @@ export class Range {
           roughness: 0.75,
           metalness: 0.0,
           emissive: new THREE.Color(0x000000),
+          // 双面：翻倒后牌面朝下也不会穿帮成背面镂空
           side: THREE.DoubleSide,
         }),
       );
@@ -81,8 +99,8 @@ export class Range {
       this.items.push({
         spec, rig, plane, pole, ring,
         flash: 0,
-        hp: this.down.hp,
-        state: 'up', // up | falling | down | standing
+        hp: this.def.hp,
+        state: 'up',
         t: 0,
         angle: 0,
       });
@@ -91,28 +109,43 @@ export class Range {
 
   update(dt) {
     this.time += dt;
-    // 面板/URL 改了 range.down 后实时生效（构造时的默认值仅作兜底）
-    if (this.cfg.range.down) this.down = this.cfg.range.down;
+    // 面板/URL 改了 range.down 后实时生效；缺字段回落到构造兜底，避免整段被覆盖后变成 undefined
+    const raw = (this.cfg.range && this.cfg.range.down) || {};
+    this.down = {
+      hp: raw.hp ?? this.def.hp,
+      fallMs: raw.fallMs ?? this.def.fallMs,
+      downMs: raw.downMs ?? this.def.downMs,
+      standUpMs: raw.standUpMs ?? this.def.standUpMs,
+      fallAngleDeg: raw.fallAngleDeg ?? this.def.fallAngleDeg,
+    };
     const fallRad = -this.down.fallAngleDeg * Math.PI / 180;
+    const fallMs = Math.max(this.down.fallMs, 1);
+    const standUpMs = Math.max(this.down.standUpMs, 1);
+
     for (const it of this.items) {
       const { spec } = it;
-      // 横移相位由连续的 this.time 驱动，倒地/起身期间不重置
+      // 横移相位由连续的 this.time 驱动，倒地/起身期间不重置，起身后方向与相位连续
       const x = spec.mover ? spec.x + Math.sin(this.time * Math.PI * 2 * spec.mover.hz) * spec.mover.amp : spec.x;
       it.rig.position.x = x;
 
       if (it.state === 'falling') {
         it.t += dt * 1000;
-        const k = Math.min(1, it.t / this.down.fallMs);
-        it.angle = fallRad * easeOutCubic(k);
+        const k = clamp01(it.t / fallMs);
+        it.angle = fallAngle(k, fallRad);
         if (k >= 1) { it.state = 'down'; it.t = 0; it.angle = fallRad; }
       } else if (it.state === 'down') {
         it.t += dt * 1000;
         if (it.t >= this.down.downMs) { it.state = 'standing'; it.t = 0; }
       } else if (it.state === 'standing') {
         it.t += dt * 1000;
-        const k = Math.min(1, it.t / this.down.standUpMs);
+        const k = clamp01(it.t / standUpMs);
         it.angle = fallRad * (1 - easeOutCubic(k));
-        if (k >= 1) { it.state = 'up'; it.t = 0; it.angle = 0; it.hp = this.down.hp; }
+        if (k >= 1) {
+          it.state = 'up';
+          it.t = 0;
+          it.angle = 0;
+          it.hp = this.down.hp;
+        }
       }
       it.rig.rotation.x = it.angle;
 
@@ -124,7 +157,7 @@ export class Range {
     }
   }
 
-  /** 给 ballistics 用的世界 AABB：只有立着的靶可被命中 */
+  /** 给 ballistics 用的世界 AABB：只有立着的靶可被命中；falling/down/standing 一律不返回 */
   boxes() {
     return this.items
       .filter((it) => it.state === 'up')
@@ -138,7 +171,7 @@ export class Range {
 
   /**
    * 累计一次命中伤害。返回 { killed, absorbed, hp }。
-   * 非 up 状态的靶吸收子弹但不计命中（由 boxes() 先行排除，这里兜底）。
+   * 非 up 状态的靶吸收子弹但不计命中（boxes() 已先行排除，这里再兜底一道）。
    */
   applyHit(id, part, dmg) {
     const it = this.items.find((i) => i.spec.id === id);
@@ -160,8 +193,15 @@ export class Range {
     if (it) it.flash = 1;
   }
 
-  /** 调试/验收用：每靶当前血量与状态 */
+  /** 调试/验收用：每靶当前血量、状态、角度与当前横移位置 */
   status() {
-    return this.items.map((it) => ({ id: it.spec.id, hp: +it.hp.toFixed(1), state: it.state, angle: +(it.angle * 180 / Math.PI).toFixed(1) }));
+    return this.items.map((it) => ({
+      id: it.spec.id,
+      hp: +it.hp.toFixed(1),
+      state: it.state,
+      angle: +(it.angle * 180 / Math.PI).toFixed(1),
+      x: +it.rig.position.x.toFixed(3),
+      z: it.spec.z,
+    }));
   }
 }
