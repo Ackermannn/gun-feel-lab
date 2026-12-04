@@ -98,7 +98,8 @@ export async function loadWeaponModel(url, cfg) {
     mixer.update(0);
   }
   outer.updateMatrixWorld(true);
-  const aimPoint = findAimPoint(gun.meshes, wrap);
+  // 开镜对准基准取照门缺口两立柱内缘中点；分簇失败退回后带上缘顶点兜底
+  const aimPoint = findNotchPoint(gun.meshes, wrap) || findAimPoint(gun.meshes, wrap);
 
   const meta = {
     triangles: countTris(wrap),
@@ -204,6 +205,43 @@ function findAimPoint(meshes, wrap) {
   // 直接取该最高顶点自身的 X：本模型后照门偏在枪身中线一侧，
   // 此前套整枪包围盒中线会把瞄具顶偏到画面左边。
   return new THREE.Vector3(best.x, best.y, best.z);
+}
+
+/**
+ * 照门缺口参考点：后带（最靠后 20%）顶点按 x 范围中点分左右两半，
+ * 各取半区 y 最高的立柱顶角，返回两点中点（outer 系）。
+ * 中点两侧留窄带排除缺口里的中柱；样本不足返回 null。
+ */
+function findNotchPoint(meshes) {
+  const v = new THREE.Vector3();
+  const box = new THREE.Box3();
+  const pts = [];
+  for (const o of meshes) {
+    const attr = o.geometry.getAttribute('position');
+    if (!attr) continue;
+    for (let i = 0; i < attr.count; i += 1) {
+      v.fromBufferAttribute(attr, i).applyMatrix4(o.matrixWorld);
+      pts.push(v.clone());
+      box.expandByPoint(v);
+    }
+  }
+  if (pts.length < 4) return null;
+  const band = box.max.z - (box.max.z - box.min.z) * 0.2;
+  const rear = pts.filter((p) => p.z >= band);
+  if (rear.length < 4) return null;
+  const xs = rear.map((p) => p.x);
+  const xc = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const STRIP = 0.006;
+  const left = rear.filter((p) => p.x < xc - STRIP);
+  const right = rear.filter((p) => p.x > xc + STRIP);
+  if (!left.length || !right.length) return null;
+  const topL = left.reduce((a, p) => (p.y > a.y ? p : a));
+  const topR = right.reduce((a, p) => (p.y > a.y ? p : a));
+  return new THREE.Vector3(
+    (topL.x + topR.x) / 2,
+    (topL.y + topR.y) / 2,
+    (topL.z + topR.z) / 2,
+  );
 }
 
 function countTris(root) {
