@@ -19,6 +19,7 @@ export const GROUPS = [
       { label: '瞄准触发', key: 'adsmode', path: ['adsMode'], type: 'select', options: ['hold', 'toggle'], optionLabels: { hold: '按住右键瞄准', toggle: '点击切换瞄准' }, def: 'hold' },
       { label: '开镜预览', key: 'adsPreview', path: ['adsPreview'], type: 'check', exclusive: 'preview', def: false },
       { label: '腰射预览', key: 'hipPreview', path: ['hipPreview'], type: 'check', exclusive: 'preview', def: false },
+      { label: '冲刺预览', key: 'sprintpreview', path: ['sprintPreview'], type: 'check', exclusive: 'preview', def: false, hint: '仅预览姿态，不改速度与散布' },
     ],
   },
   {
@@ -252,6 +253,12 @@ function checkRow(d) {
   const valEl = row.querySelector('.tval');
   const reset = row.querySelector('.treset');
   const srcEl = row.querySelector('.tsrc');
+  if (d.hint) {
+    const hintEl = document.createElement('div');
+    hintEl.className = 'thint';
+    hintEl.textContent = d.hint;
+    row.appendChild(hintEl);
+  }
   const sync = () => {
     const v = readVal(d);
     box.checked = v;
@@ -262,8 +269,7 @@ function checkRow(d) {
   box.addEventListener('change', () => {
     writeVal(d, box.checked);
     if (d.exclusive && box.checked) {
-      const other = allDescriptors().find((x) => x.exclusive === d.exclusive && x !== d);
-      if (other) writeVal(other, false);
+      for (const other of allDescriptors().filter((x) => x.exclusive === d.exclusive && x !== d)) writeVal(other, false);
     }
     scheduleSave();
     build(); // 互斥对侧勾选状态需整表刷新

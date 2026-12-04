@@ -73,10 +73,11 @@ async function boot() {
   // 瞄准触发模式：hold（按住进镜，默认）/ toggle（点按切换）
   cfg.adsMode = cfg.adsMode === 'toggle' ? 'toggle' : 'hold';
   if (q.has('adsmode') && ['hold', 'toggle'].includes(q.get('adsmode'))) cfg.adsMode = q.get('adsmode');
-  // 构图预览：开镜/腰射互斥，同时为真时优先开镜预览
+  // 姿态预览：开镜/腰射/冲刺三者互斥；配置缺省按 false 兜底
   cfg.adsPreview = cfg.adsPreview === true;
   cfg.hipPreview = cfg.hipPreview === true;
-  if (cfg.adsPreview && cfg.hipPreview) cfg.hipPreview = false;
+  cfg.sprintPreview = cfg.sprintPreview === true;
+  if (q.has('sprintPreview') && !q.has('sprintpreview')) { cfg.sprintPreview = q.get('sprintPreview') === '1'; urlKeys.add('sprintpreview'); }
   // 手臂独立摆位（默认中性，不改动 config 默认手感）
   cfg.viewmodel.armsOffset = [...(cfg.viewmodel.armsOffset || [0, 0, 0])];
   cfg.viewmodel.armsRot = [...(cfg.viewmodel.armsRot || [0, 0, 0])];
@@ -106,8 +107,9 @@ async function boot() {
       setPath(cfg, d.path, v);
     }
   }
-  // 预览互斥兜底：URL 同时带两个开关时优先开镜预览
-  if (cfg.adsPreview && cfg.hipPreview) cfg.hipPreview = false;
+  // 三预览互斥兜底：URL 同时带多个时优先级 开镜 > 冲刺 > 腰射
+  if (cfg.adsPreview) { cfg.sprintPreview = false; cfg.hipPreview = false; }
+  else if (cfg.sprintPreview) { cfg.hipPreview = false; }
   if (location.hash === '#dbg') urlKeys.add('dbg');
   // 持久化存档：URL > localStorage > config 默认；首帧渲染前套上，避免先闪默认值再跳回
   const saved = readSaved();
@@ -452,6 +454,8 @@ async function boot() {
 
     // 构图预览：强制拉满/拉零 ads 进度，仅影响 viewmodel 构图与相机 FOV，不改武器状态机
     const previewAds = cfg.adsPreview ? 1 : (cfg.hipPreview ? 0 : weapon.adsProgress);
+    // 冲刺预览：仅强制姿态呈现，不改移动速度、speed01 回灌散布与 bob 幅度
+    const poseSprint = weapon.state === 'sprint' || cfg.sprintPreview === true;
     const targetFov = lerp(cfg.camera.hipFov, cfg.camera.adsFov, previewAds) - fovPunch;
     camera.fov = lerp(camera.fov, targetFov, 1 - Math.exp(-dtReal * 18));
     camera.updateProjectionMatrix();
@@ -511,9 +515,9 @@ async function boot() {
         basePos.z + vmState.kickZ * 0.02,
       );
       vm.root.rotation.set(
-        baseRot.x + vmState.kickRot * 0.006 + rsX + (weapon.state === 'sprint' ? vmCfg.sprintRot[0] : 0),
-        baseRot.y + rsY + (weapon.state === 'sprint' ? vmCfg.sprintRot[1] : 0),
-        baseRot.z + (weapon.state === 'sprint' ? vmCfg.sprintRot[2] : 0),
+        baseRot.x + vmState.kickRot * 0.006 + rsX + (poseSprint ? vmCfg.sprintRot[0] : 0),
+        baseRot.y + rsY + (poseSprint ? vmCfg.sprintRot[1] : 0),
+        baseRot.z + (poseSprint ? vmCfg.sprintRot[2] : 0),
       );
       // 面板实时调参：枪身缩放 / 手臂枢轴 / vm fov 直接回填，不重建几何与材质
       const targetS = (vmCfg.gunLength * (vmCfg.modelScaleK || 1)) / Math.max(vm.meta.gunMeasuredLength, 1e-6);
@@ -536,7 +540,7 @@ async function boot() {
 
     // ---- IDE 动画权重：跑步/静止
     if (vmReady && vm.actions.idle) {
-      const wantRun = weapon.state === 'sprint' && vm.actions.run;
+      const wantRun = poseSprint && vm.actions.run;
       const idleW = wantRun ? 0 : 1;
       const runW = wantRun ? 1 : 0;
       const a = vm.actions.idle, r = vm.actions.run;
