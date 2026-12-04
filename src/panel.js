@@ -1,7 +1,7 @@
 /**
  * 实时摆位面板：拖动滑杆 / 敲数字即时回填 cfg，不刷新、不重建几何材质。
  * 参数命名沿用现有 URL query：k / hipx hipy hipz / hipP hipYaw hipR /
- * adsx adsy adsz / vmfov / arms；手臂新增 ax ay az / as / ap ayaw ar。
+ * adsx adsy / eyeRelief / vmfov / arms；手臂新增 ax ay az / as / ap ayaw ar。
  * 旋转在面板里按度显示，cfg 内部仍存弧度。
  */
 
@@ -56,7 +56,12 @@ export const GROUPS = [
     items: [
       { label: 'X', key: 'adsx', path: ['viewmodel', 'adsPos', 0], min: -0.15, max: 0.15, step: 0.002, def: 0 },
       { label: 'Y', key: 'adsy', path: ['viewmodel', 'adsPos', 1], min: -0.2, max: 0.1, step: 0.002, def: 0 },
-      { label: 'Z', key: 'adsz', path: ['viewmodel', 'adsPos', 2], min: -1.3, max: -0.2, step: 0.005, def: -1.15 },
+    ],
+  },
+  {
+    title: '高级 · 开镜',
+    items: [
+      { label: '贴腮距离', key: 'eyeRelief', path: ['viewmodel', 'eyeRelief'], min: 0.06, max: 0.24, step: 0.005, def: 0.117, hint: '眼睛到后照门的轴向距离（米）；只改目距，不动左右上下偏移。默认缺口内宽约占视宽 8%' },
     ],
   },
   {
