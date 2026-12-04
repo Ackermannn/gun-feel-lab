@@ -43,6 +43,7 @@ async function boot() {
   }
   if (q.has('arms')) cfg.viewmodel.showArms = q.get('arms') === '1';
   if (q.has('mz')) cfg.viewmodel.forceMuzzleSign = parseFloat(q.get('mz'));
+  if (q.has('gunlen')) cfg.viewmodel.gunLength = parseFloat(q.get('gunlen'));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);

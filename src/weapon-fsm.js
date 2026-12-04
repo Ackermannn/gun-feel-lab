@@ -90,6 +90,13 @@ export class Weapon {
       this.shots += 1;
       this.shotTimer = this.cfg.shotIntervalMs;
       events.push({ type: 'shoot', index: this.shots - 1, ammo: this.ammo });
+
+      // 打空即自动换弹（打最后一发的同一帧就进 reload，省掉一次空扳机）
+      if (this.ammo === 0 && this.cfg.autoReloadOnEmpty !== false) {
+        this.reloadTimer = t.reloadEmptyMs;
+        this.state = 'reload';
+        events.push({ type: 'reloadStart', durationMs: this.reloadTimer, auto: true });
+      }
     }
     return events;
   }

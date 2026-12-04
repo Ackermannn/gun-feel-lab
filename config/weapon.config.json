@@ -1,6 +1,7 @@
 {
   "rpm": 700,
   "mag": 30,
+  "autoReloadOnEmpty": true,
   "damage": { "body": 34, "head": 60, "limb": 25 },
   "timing": {
     "adsMs": 240,
@@ -33,11 +34,11 @@
     "shakeDecay": 9
   },
   "viewmodel": {
-    "hipPos": [0.15, -0.16, -0.58],
-    "hipRot": [0.0873, 0.0873, -0.1571],
-    "adsPos": [0.0, -0.10, -0.45],
+    "hipPos": [0.13, -0.16, -0.80],
+    "hipRot": [0.0698, 0.1745, -0.1571],
+    "adsPos": [0.0, -0.07, -0.52],
     "adsRot": [0, 0, 0],
-    "vmFov": 80,
+    "vmFov": 60,
     "showArms": false,
     "swayPosGain": 90,
     "swayRotGain": 14,
@@ -48,7 +49,8 @@
     "kickBack": 0.035,
     "kickRotDeg": 2.4,
     "sprintRot": [0.22, -0.55, 0.1],
-    "gunLength": 0.75
+    "gunLength": 0.75,
+    "modelScaleK": 1.4
   },
   "anim": {
     "idle": "Idle",
@@ -75,11 +77,11 @@
   },
   "range": {
     "targets": [
-      { "id": "t5",  "x": 0,    "z": -5,  "w": 0.5, "h": 0.9, "d": 0.08, "mover": null },
-      { "id": "t10", "x": -1.2, "z": -10, "w": 0.5, "h": 0.9, "d": 0.08, "mover": null },
-      { "id": "t15", "x": 1.2,  "z": -15, "w": 0.5, "h": 0.9, "d": 0.08, "mover": null },
-      { "id": "t20", "x": 0,    "z": -20, "w": 0.5, "h": 0.9, "d": 0.08, "mover": { "amp": 2.4, "hz": 0.55 } },
-      { "id": "t25", "x": 0,    "z": -25, "w": 0.42, "h": 0.28, "d": 0.08, "mover": null }
+      { "id": "t5",  "x": 0,    "z": -5,  "w": 0.66, "h": 0.9, "d": 0.08, "mover": null },
+      { "id": "t10", "x": -1.2, "z": -10, "w": 0.66, "h": 0.9, "d": 0.08, "mover": null },
+      { "id": "t15", "x": 1.2,  "z": -15, "w": 0.66, "h": 0.9, "d": 0.08, "mover": null },
+      { "id": "t20", "x": 0,    "z": -20, "w": 0.66, "h": 0.9, "d": 0.08, "mover": { "amp": 2.4, "hz": 0.55 } },
+      { "id": "t25", "x": 0,    "z": -25, "w": 0.46, "h": 0.30, "d": 0.08, "mover": null }
     ],
     "eyeHeight": 1.65
   }

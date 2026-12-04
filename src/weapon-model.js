@@ -18,7 +18,8 @@ export async function loadWeaponModel(url, cfg) {
     root.traverse((o) => { if (o.isSkinnedMesh) o.visible = false; });
   }
 
-  const gun = selectGun(root, showArms);
+  // 尺度和朝向永远只按枪身算：手臂的 bind-pose 会把包围盒撑到十几倍
+  const gun = selectGun(root, false);
   const size = gun.box.getSize(new THREE.Vector3());
   const center = gun.box.getCenter(new THREE.Vector3());
 
@@ -32,7 +33,7 @@ export async function loadWeaponModel(url, cfg) {
   if (axis === 'y') root.rotation.x = Math.PI / 2;
   root.position.sub(center);
 
-  const size2 = selectGun(wrap, showArms).box.getSize(new THREE.Vector3());
+  const size2 = selectGun(wrap, false).box.getSize(new THREE.Vector3());
 
   // 2) 判枪口朝向：本模型原生枪口已朝 -Z（侧视截图确认），检测结果为 1 时不翻
   const muzzleSign = cfg.viewmodel.forceMuzzleSign != null ? cfg.viewmodel.forceMuzzleSign : detectMuzzleSign(gun.meshes);
@@ -43,7 +44,7 @@ export async function loadWeaponModel(url, cfg) {
   wrap.scale.setScalar(s);
 
   // 4) 以枪身包围盒中心为原点
-  const box3 = selectGun(wrap, showArms).box;
+  const box3 = selectGun(wrap, false).box;
   const c3 = box3.getCenter(new THREE.Vector3());
   wrap.position.set(-c3.x, -c3.y, -c3.z);
 
