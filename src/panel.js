@@ -7,13 +7,16 @@
 
 const DEG = 180 / Math.PI;
 
+export const LS_KEY = 'gunfeel.panel.v1';
+
 // 描述符：path 指向 cfg；key 为 URL 参数名；deg=true 时按度换算；type:'check' 为开关
-const GROUPS = [
+export const GROUPS = [
   {
     title: '开关',
     items: [
       { label: '显示手臂', key: 'arms', path: ['viewmodel', 'showArms'], def: false, type: 'check' },
       { label: '调试行', key: 'dbg', path: ['viewmodel', 'showDbg'], def: false, type: 'check' },
+      { label: '瞄准模式', key: 'adsmode', path: ['adsMode'], type: 'select', options: ['hold', 'toggle'], def: 'hold' },
     ],
   },
   {
@@ -90,12 +93,47 @@ const set = (obj, path, v) => {
   parent[path[path.length - 1]] = v;
 };
 
+// ---------- localStorage 存档：结构与 cfg 子树同形 ----------
+export function readSaved() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { return {}; }
+}
+export function savedGet(saved, path) {
+  let o = saved;
+  for (const k of path) {
+    if (o == null || typeof o !== 'object') return undefined;
+    o = o[k];
+  }
+  return o;
+}
+export function savedHasPath(saved, path) { return savedGet(saved, path) !== undefined; }
+function savedSet(saved, path, v) {
+  let o = saved;
+  for (let i = 0; i < path.length - 1; i += 1) {
+    const k = path[i];
+    if (o[k] == null || typeof o[k] !== 'object') o[k] = {};
+    o = o[k];
+  }
+  o[path[path.length - 1]] = v;
+}
+function writeSaved() {
+  const saved = {};
+  for (const d of allDescriptors()) savedSet(saved, d.path, get(cfg, d.path));
+  try { localStorage.setItem(LS_KEY, JSON.stringify(saved)); } catch { /* 隐私模式等写不进就忽略 */ }
+}
+let saveTimer = null;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeSaved, 200);
+}
+
 let cfg = null;
 let pristine = null;
+let saved = {};
 
 function readVal(d) {
   const v = get(cfg, d.path);
   if (d.type === 'check') return !!v;
+  if (d.type === 'select') return v ?? d.def;
   return d.deg ? v * DEG : v;
 }
 function writeVal(d, raw) {
@@ -104,17 +142,29 @@ function writeVal(d, raw) {
     if (d.key === 'dbg' && window.__setDbg) window.__setDbg(!!raw);
     return;
   }
+  if (d.type === 'select') { set(cfg, d.path, raw); return; }
   const v = Number(raw);
   if (Number.isNaN(v)) return;
   set(cfg, d.path, d.deg ? v / DEG : v);
 }
 function isDefault(d) {
   const cur = readVal(d);
-  if (d.type === 'check') return cur === d.def;
+  if (d.type === 'check' || d.type === 'select') return cur === d.def;
   return Math.abs(cur - d.def) < (d.step || 0.01) * 0.5;
 }
 /** URL 显式带过的参数以 URL 为准，面板控件置灰，只如实反映生效值 */
 const urlLocked = (d) => !!(window.__urlKeys && window.__urlKeys.has(d.key));
+/** 来源：URL > 已保存(localStorage) > 默认(config) */
+function sourceOf(d) {
+  if (urlLocked(d)) return 'URL';
+  if (savedHasPath(saved, d.path)) return '已保存';
+  return '默认';
+}
+function paintSource(el, d) {
+  const s = sourceOf(d);
+  el.textContent = s;
+  el.className = `tsrc src-${s === 'URL' ? 'url' : s === '已保存' ? 'saved' : 'def'}`;
+}
 
 function checkRow(d) {
   const row = document.createElement('div');
@@ -127,19 +177,51 @@ function checkRow(d) {
       <label class="tcheck"><input type="checkbox" ${val ? 'checked' : ''} ${locked ? 'disabled' : ''} /></label>
       <span class="tval">${val ? '开' : '关'}</span>
       <span class="tdef">默认 ${d.def ? '开' : '关'}</span>
+      <span class="tsrc"></span>
       <button class="treset" title="回默认" ${locked ? 'disabled' : ''}>↺</button>
     </div>`;
   const box = row.querySelector('input[type=checkbox]');
   const valEl = row.querySelector('.tval');
   const reset = row.querySelector('.treset');
+  const srcEl = row.querySelector('.tsrc');
   const sync = () => {
     const v = readVal(d);
     box.checked = v;
     valEl.textContent = v ? '开' : '关';
     row.classList.toggle('nondef', !isDefault(d));
+    paintSource(srcEl, d);
   };
-  box.addEventListener('change', () => { writeVal(d, box.checked); sync(); });
-  reset.addEventListener('click', () => { writeVal(d, d.def); sync(); });
+  box.addEventListener('change', () => { writeVal(d, box.checked); scheduleSave(); sync(); });
+  reset.addEventListener('click', () => { writeVal(d, d.def); scheduleSave(); sync(); });
+  sync();
+  return row;
+}
+
+function selectRow(d) {
+  const row = document.createElement('div');
+  row.className = 'trow';
+  const locked = urlLocked(d);
+  const val = readVal(d);
+  const opts = d.options.map((o) => `<option value="${o}" ${o === val ? 'selected' : ''}>${o}</option>`).join('');
+  row.innerHTML = `
+    <div class="trow-head">
+      <span class="tlabel">${d.label}</span>
+      <span class="tval"><select ${locked ? 'disabled' : ''}>${opts}</select></span>
+      <span class="tdef">默认 ${d.def}</span>
+      <span class="tsrc"></span>
+      <button class="treset" title="回默认" ${locked ? 'disabled' : ''}>↺</button>
+    </div>`;
+  const sel = row.querySelector('select');
+  const reset = row.querySelector('.treset');
+  const srcEl = row.querySelector('.tsrc');
+  const sync = () => {
+    const v = readVal(d);
+    sel.value = v;
+    row.classList.toggle('nondef', !isDefault(d));
+    paintSource(srcEl, d);
+  };
+  sel.addEventListener('change', () => { writeVal(d, sel.value); scheduleSave(); sync(); });
+  reset.addEventListener('click', () => { writeVal(d, d.def); scheduleSave(); sync(); });
   sync();
   return row;
 }
@@ -154,6 +236,7 @@ function numRow(d) {
       <span class="tlabel">${d.label}</span>
       <span class="tval"><input type="number" step="${d.step}" min="${d.min}" max="${d.max}" value="${(+val).toFixed(3)}" ${locked ? 'disabled' : ''} /></span>
       <span class="tdef">默认 ${(+d.def).toFixed(3)}</span>
+      <span class="tsrc"></span>
       <button class="treset" title="回默认" ${locked ? 'disabled' : ''}>↺</button>
     </div>
     <input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${(+val).toFixed(4)}" ${locked ? 'disabled' : ''} />`;
@@ -161,23 +244,27 @@ function numRow(d) {
   const slider = row.querySelector('input[type=range]');
   const num = row.querySelector('input[type=number]');
   const reset = row.querySelector('.treset');
+  const srcEl = row.querySelector('.tsrc');
 
   const sync = () => {
     const v = readVal(d);
     slider.value = v;
     num.value = (+v).toFixed(3);
     row.classList.toggle('nondef', !isDefault(d));
+    paintSource(srcEl, d);
   };
-  slider.addEventListener('input', () => { writeVal(d, slider.value); sync(); });
-  num.addEventListener('input', () => { writeVal(d, num.value); sync(); });
+  slider.addEventListener('input', () => { writeVal(d, slider.value); scheduleSave(); sync(); });
+  num.addEventListener('input', () => { writeVal(d, num.value); scheduleSave(); sync(); });
   num.addEventListener('blur', sync);
-  reset.addEventListener('click', () => { set(cfg, d.path, d.deg ? d.def / DEG : d.def); sync(); });
+  reset.addEventListener('click', () => { set(cfg, d.path, d.deg ? d.def / DEG : d.def); scheduleSave(); sync(); });
   sync();
   return row;
 }
 
 function rowEl(d) {
-  return d.type === 'check' ? checkRow(d) : numRow(d);
+  if (d.type === 'check') return checkRow(d);
+  if (d.type === 'select') return selectRow(d);
+  return numRow(d);
 }
 
 function build() {
@@ -200,14 +287,44 @@ function build() {
       <button id="exp-url">复制 URL 参数</button>
       <button id="exp-json">复制 JSON 片段</button>
       <button id="exp-save">落地 JSON 文件</button>
+      <button id="exp-reset">恢复默认</button>
     </div>
     <textarea id="exp-out" rows="7" spellcheck="false"></textarea>
-    <div class="thint">URL 只带非默认值；JSON 片段含 viewmodel 段与 range.down 段，可直接写回 config/weapon.config.json。旋转 JSON 内为弧度。</div>`;
+    <div class="thint">URL 只带非默认值；JSON 片段含 viewmodel 段与 range.down 段，可直接写回 config/weapon.config.json。旋转 JSON 内为弧度。优先级：URL 参数 &gt; 本机存档 &gt; config 默认。</div>`;
   box.appendChild(exp);
 
   document.getElementById('exp-url').addEventListener('click', () => { const e = finalizeExport(); copyText(e.url); });
   document.getElementById('exp-json').addEventListener('click', () => { const e = finalizeExport(); copyText(e.json); });
   document.getElementById('exp-save').addEventListener('click', saveFile);
+  document.getElementById('exp-reset').addEventListener('click', () => resetDefaults(document.getElementById('exp-reset')));
+}
+
+// 全局恢复默认：清 localStorage 回到 config 默认；URL 显式带过的参数仍以 URL 为准
+let resetArmed = false;
+let resetTimer = null;
+function resetDefaults(btn) {
+  if (!resetArmed) {
+    resetArmed = true;
+    btn.textContent = '再点一次确认';
+    btn.classList.add('armed');
+    resetTimer = setTimeout(() => {
+      resetArmed = false;
+      btn.textContent = '恢复默认';
+      btn.classList.remove('armed');
+    }, 3000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  resetArmed = false;
+  btn.textContent = '恢复默认';
+  btn.classList.remove('armed');
+  try { localStorage.removeItem(LS_KEY); } catch { /* 忽略 */ }
+  saved = {};
+  for (const d of allDescriptors()) {
+    if (urlLocked(d)) continue; // URL 优先，不被默认覆盖
+    set(cfg, d.path, d.type === 'check' ? d.def : d.deg ? d.def / DEG : d.def);
+  }
+  build();
 }
 
 function allDescriptors() { return GROUPS.flat((g) => g.items); }
@@ -217,6 +334,8 @@ function buildUrl() {
   for (const d of allDescriptors()) {
     if (d.type === 'check') {
       if (readVal(d)) q.set(d.key, '1');
+    } else if (d.type === 'select') {
+      if (!isDefault(d)) q.set(d.key, readVal(d));
     } else if (!isDefault(d)) {
       q.set(d.key, (+readVal(d)).toFixed(4));
     }
@@ -278,6 +397,7 @@ const wait = setInterval(async () => {
   if (window.__tuning) {
     clearInterval(wait);
     cfg = window.__tuning;
+    saved = readSaved();
     try { pristine = await fetch('./config/weapon.config.json').then((r) => r.json()); } catch { pristine = null; }
     build();
   }

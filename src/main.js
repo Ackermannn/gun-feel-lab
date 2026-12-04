@@ -8,6 +8,7 @@ import { Feedback } from './feedback.js';
 import { GunAudio } from './audio.js';
 import { Range } from './targets.js';
 import { loadWeaponModel } from './weapon-model.js';
+import { GROUPS, readSaved, savedGet } from './panel.js';
 
 const LOGIC_DT = 1 / 120;
 const canvas = document.getElementById('view');
@@ -25,6 +26,10 @@ const hud = {
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerp3 = (a, b, t) => new THREE.Vector3(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
 const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+const setPath = (obj, path, v) => {
+  const parent = path.slice(0, -1).reduce((o, k) => o[k], obj);
+  parent[path[path.length - 1]] = v;
+};
 // 手臂枢轴临时对象（帧循环复用，避免每帧分配）
 const _armOffset = new THREE.Vector3();
 const _armQuat = new THREE.Quaternion();
@@ -61,6 +66,9 @@ async function boot() {
   if (q.has('gunlen')) cfg.viewmodel.gunLength = parseFloat(q.get('gunlen'));
   if (q.has('k')) cfg.viewmodel.modelScaleK = parseFloat(q.get('k'));
   if (q.has('vmfov')) cfg.viewmodel.vmFov = parseFloat(q.get('vmfov'));
+  // 瞄准触发模式：hold（按住进镜，默认）/ toggle（点按切换）
+  cfg.adsMode = cfg.adsMode === 'toggle' ? 'toggle' : 'hold';
+  if (q.has('adsmode') && ['hold', 'toggle'].includes(q.get('adsmode'))) cfg.adsMode = q.get('adsmode');
   // 手臂独立摆位（默认中性，不改动 config 默认手感）
   cfg.viewmodel.armsOffset = [...(cfg.viewmodel.armsOffset || [0, 0, 0])];
   cfg.viewmodel.armsRot = [...(cfg.viewmodel.armsRot || [0, 0, 0])];
@@ -76,12 +84,20 @@ async function boot() {
   for (const [qk, key] of Object.entries(downKeys)) {
     if (q.has(qk)) cfg.range.down[key] = parseFloat(q.get(qk));
   }
+  if (location.hash === '#dbg') urlKeys.add('dbg');
+  // 持久化存档：URL > localStorage > config 默认；首帧渲染前套上，避免先闪默认值再跳回
+  const saved = readSaved();
+  for (const d of GROUPS) {
+    if (urlKeys.has(d.key)) continue;
+    const sv = savedGet(saved, d.path);
+    if (sv === undefined) continue;
+    setPath(cfg, d.path, d.type === 'check' ? !!sv : d.deg ? sv / DEG : sv);
+  }
   // 调试面板只在 ?dbg=1 或 #dbg 时显示；状态落进 cfg 供面板读写
   const showDbg = q.get('dbg') === '1' || location.hash === '#dbg';
   cfg.viewmodel.showDbg = showDbg;
   if (hud.dbg && !showDbg) hud.dbg.style.display = 'none';
   // 面板开关钩子：URL 已显式指定的参数由面板标记为锁定（见 panel.js）
-  if (location.hash === '#dbg') urlKeys.add('dbg');
   window.__urlKeys = urlKeys;
   window.__setDbg = (on) => {
     cfg.viewmodel.showDbg = !!on;
@@ -157,6 +173,10 @@ async function boot() {
   // ---------- 模块 ----------
   const input = new Input(canvas);
   const weapon = new Weapon(cfg);
+  // 窗口失焦 / 指针锁丢失强制退镜，不卡在 ADS
+  const forceExitAds = () => weapon.forceExitAds();
+  window.addEventListener('blur', forceExitAds);
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) forceExitAds(); });
   const recoil = new Recoil(cfg);
   const spread = new Spread(cfg);
   const audio = new GunAudio(cfg);
