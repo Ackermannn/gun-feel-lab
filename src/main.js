@@ -44,6 +44,7 @@ async function boot() {
   if (q.has('arms')) cfg.viewmodel.showArms = q.get('arms') === '1';
   if (q.has('mz')) cfg.viewmodel.forceMuzzleSign = parseFloat(q.get('mz'));
   if (q.has('gunlen')) cfg.viewmodel.gunLength = parseFloat(q.get('gunlen'));
+  const forceAds = q.get('ads') === '1';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
@@ -254,6 +255,7 @@ async function boot() {
     last = now;
 
     const inp = input.sample(weapon.adsProgress);
+    if (forceAds) inp.aim = true; // 调试：?ads=1 强制开镜，方便截图验收瞄具
     if (inp.aim && adsStartAt === null && metrics.adsMs === null) onAimPress();
 
     // hitstop：真实时间照常走，逻辑时间放慢
@@ -298,7 +300,12 @@ async function boot() {
     if (vmReady) {
       const vmCfg = cfg.viewmodel;
       const ads = weapon.adsProgress;
-      const basePos = lerp3(vmCfg.hipPos, vmCfg.adsPos, ads);
+      // 开镜：把"后照门参考点"顶到相机轴线上，而不是把枪的包围盒中心对屏
+      if (!vm.adsAdj) {
+        const a = vm.aimPoint || new THREE.Vector3();
+        vm.adsAdj = new THREE.Vector3(-a.x, -a.y, vmCfg.adsPos[2]);
+      }
+      const basePos = lerp3(vmCfg.hipPos, [vm.adsAdj.x, vm.adsAdj.y, vm.adsAdj.z], ads);
       const baseRot = lerp3(vmCfg.hipRot, vmCfg.adsRot, ads);
 
       // sway：鼠标速度驱动，弹簧回中
@@ -362,7 +369,7 @@ async function boot() {
       metrics.fps = Math.round(fpsWindow.n / fpsWindow.t);
       hud.fps.textContent = `${metrics.fps} fps · ${renderer.info.render.calls} calls`;
       metrics.drawCalls = metrics.worldCalls;
-      if (hud.dbg) hud.dbg.textContent = 'cam ' + (yaw * 180 / Math.PI).toFixed(0) + '/' + (pitch * 180 / Math.PI).toFixed(0) + ' · world ' + scene.children.length + ' · targets ' + range.items.length + ' · worldCalls ' + metrics.worldCalls + ' · vmScale ' + (vm ? vm.wrap.scale.x.toFixed(3) : 'n/a') + ' · ads ' + weapon.adsProgress.toFixed(2) + (vm ? ' · ax ' + vm.meta.axisAligned + ' L ' + vm.meta.gunMeasuredLength + ' box ' + vm.meta.gunBoxSize.join('/') + ' n ' + vm.meta.meshCount + ' mz ' + vm.meta.muzzleSign : '') + (vm ? ' · scr ' + screenRect(vm, vmCamera) + ' · m ' + vm.meta.meshInfo.join(' | ') : '');
+      if (hud.dbg) hud.dbg.textContent = 'cam ' + (yaw * 180 / Math.PI).toFixed(0) + '/' + (pitch * 180 / Math.PI).toFixed(0) + ' · world ' + scene.children.length + ' · targets ' + range.items.length + ' · worldCalls ' + metrics.worldCalls + ' · vmScale ' + (vm ? vm.wrap.scale.x.toFixed(3) : 'n/a') + ' · ads ' + weapon.adsProgress.toFixed(2) + (vm ? ' · ax ' + vm.meta.axisAligned + ' L ' + vm.meta.gunMeasuredLength + ' box ' + vm.meta.gunBoxSize.join('/') + ' n ' + vm.meta.meshCount + ' mz ' + vm.meta.muzzleSign : '') + (vm ? ' · scr ' + screenRect(vm, vmCamera) + ' · aim ' + aimScreen(vm, vmCamera) + ' · m ' + vm.meta.meshInfo.join(' | ') : '');
       fpsWindow = { t: 0, n: 0 };
     }
 
@@ -448,4 +455,11 @@ function screenRect(vm, cam) {
   }
   const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
   return Math.min(...xs).toFixed(2) + ',' + Math.min(...ys).toFixed(2) + '>' + Math.max(...xs).toFixed(2) + ',' + Math.max(...ys).toFixed(2);
+}
+
+// 瞄具参考点在屏幕上的归一化坐标（0.50,0.50 = 正中）
+function aimScreen(vm, cam) {
+  if (!vm.aimPoint) return 'n/a';
+  const v = vm.aimPoint.clone().applyMatrix4(vm.root.matrixWorld).project(cam);
+  return ((v.x + 1) / 2).toFixed(2) + ',' + ((1 - v.y) / 2).toFixed(2);
 }

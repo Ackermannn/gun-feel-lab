@@ -60,7 +60,11 @@ export async function loadWeaponModel(url, cfg) {
     }
   });
 
-  // 5) 动画
+  // 5) 找"后照门/准星"的参考点：枪身最靠后 20% 那一段里最高的那个顶点
+  outer.updateMatrixWorld(true);
+  const aimPoint = findAimPoint(gun.meshes, wrap);
+
+  // 6) 动画
   const mixer = new THREE.AnimationMixer(root);
   const clips = {};
   for (const clip of gltf.animations) clips[clip.name] = clip;
@@ -92,7 +96,7 @@ export async function loadWeaponModel(url, cfg) {
     muzzleSign,
   };
 
-  return { root: outer, wrap, mixer, actions, meta, clips };
+  return { root: outer, wrap, mixer, actions, meta, aimPoint, clips };
 }
 
 /**
@@ -144,6 +148,35 @@ function detectMuzzleSign(meshes) {
   const nearMax = pts.filter((p) => p.z > zmax - span * 0.12);
   const radii = (arr) => arr.reduce((s, p) => s + Math.hypot(p.x, p.y), 0) / (arr.length || 1);
   return radii(nearMin) < radii(nearMax) ? -1 : 1;
+}
+
+/**
+ * 后照门参考点：取枪身最靠后 20%（+Z 一端）的顶点里 Y 最高的那个。
+ * 返回 outer（vm.root）坐标系下的点，供开镜时把瞄具对齐到屏幕中心。
+ */
+function findAimPoint(meshes, wrap) {
+  const v = new THREE.Vector3();
+  const box = new THREE.Box3();
+  const pts = [];
+  for (const o of meshes) {
+    const attr = o.geometry.getAttribute('position');
+    if (!attr) continue;
+    const step = Math.max(1, Math.floor(attr.count / 600));
+    for (let i = 0; i < attr.count; i += step) {
+      v.fromBufferAttribute(attr, i).applyMatrix4(o.matrixWorld);
+      pts.push(v.clone());
+      box.expandByPoint(v);
+    }
+  }
+  if (!pts.length) return new THREE.Vector3();
+  const zmax = box.max.z;
+  const band = box.max.z - (box.max.z - box.min.z) * 0.2;
+  const rear = pts.filter((p) => p.z >= band);
+  let best = rear[0] || pts[0];
+  for (const p of rear) if (p.y > best.y) best = p;
+  const center = box.getCenter(new THREE.Vector3());
+  // 后照门通常在枪身中线附近，X 直接取中线，避免被侧面小件带偏
+  return new THREE.Vector3(center.x, best.y, best.z);
 }
 
 function countTris(root) {
