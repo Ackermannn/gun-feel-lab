@@ -4,6 +4,8 @@
 
 不是完整 FPS，也没有关卡、敌人 AI、联网。目标是把「开枪那一下」拆开——后坐、枪声、命中反馈、镜头反馈、移动对枪法的影响——做成可调参数、可验证指标的实验台。
 
+> 想了解「这段代码为什么长这样」，看 [`ai-notes/`](ai-notes/)：已知问题清单 + 排查记录。
+
 ## 跑起来
 
 ```bash
@@ -209,6 +211,8 @@ tools/cdp-shots.mjs   按多组 URL 参数出腰射/开镜 A/B 截图
 tools/glb-inspect.mjs 解析 glb 节点层级与 mesh 包围盒，看模型朝向
 config/weapon.config.json   全部手感参数
 config/recoil-pattern.json  30 发后坐图案（度）
+ai-notes/            AI 协作过程记录：已知问题清单、手臂修复排查
+metrics/latest.json   `npm run sim` 输出的逻辑层跑分
 ```
 
 关键实现选择：
