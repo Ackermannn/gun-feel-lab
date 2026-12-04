@@ -61,13 +61,13 @@ bash tools/fetch-model.sh     # 下载到 assets/weapon.glb
 
 ## 靶场
 
-| 靶 | 距离 | 说明 |
-| --- | --- | --- |
-| t5 | 5m | 静止，校枪感 |
-| t10 | 10m | 静止，测 TTK |
-| t15 | 15m | 静止 |
-| t20 | 20m | 左右横移 ±2.4m @0.55Hz，练提前量 |
-| t25 | 25m | 只露头，练头部倍率（60 伤害 2 发） |
+| 靶 | 距离 | 靶面尺寸（宽×高，米） | 说明 |
+| --- | --- | --- | --- |
+| t5 | 5m | 0.70×0.70 | 静止，校枪感 |
+| t10 | 10m | 0.70×0.70 | 静止，测 TTK |
+| t15 | 15m | 0.70×0.70 | 静止 |
+| t20 | 20m | 0.70×0.70 | 左右横移 ±2.4m @0.55Hz，练提前量 |
+| t25 | 25m | 0.372×0.372 | 只露头，练头部倍率（60 伤害 2 发） |
 
 ### 靶子击倒与自动起身
 
@@ -91,6 +91,20 @@ bash tools/fetch-model.sh     # 下载到 assets/weapon.glb
 | `fallAngleDeg` | 90 | 翻倒角度（度，向后翻） |
 
 URL 覆盖（参数名与面板一致）：`?thp=`、`?tfall=`、`?tdown=`、`?tstand=`、`?tangle=`。
+
+### 底座配置 `range.base`
+
+靶架底座由 `range.base` 配置驱动（`src/targets.js`），支持方形座与圆环两种形状：
+
+| 字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| `shape` | `square` | 底座形状：`square` 方座 / `ring` 圆环；配置缺省时代码回落 `ring` |
+| `side` | 0.40 | 方座边长；圆环模式下为外径（米） |
+| `thickness` | 0.012 | 方座厚度（米），圆环不使用 |
+| `color` | `#2b3540` | 底座颜色 |
+| `opacity` | 0.75 | 底座不透明度 |
+
+> 当前默认为方形底座；面板与 URL 暂未开放底座参数覆盖。
 
 ## 摆位面板（P）
 
@@ -157,11 +171,17 @@ URL 覆盖（参数名与面板一致）：`?thp=`、`?tfall=`、`?tdown=`、`?t
 | `viewmodel.armsOffset` | [0, 0, 0] | 手臂偏移 | 米 |
 | `viewmodel.armsRot` | [0, 0, 0] | 手臂旋转 | 弧度（面板按度显示） |
 | `viewmodel.armsScale` | 1 | 手臂缩放 | 系数 |
+| `viewmodel.eyeRelief` | 预留 | 贴腮 / 眼距调节字段，规划中；尚未接入配置、面板与渲染链路，当前不生效 | 米 |
 | `range.down.hp` | 100 | 单靶致死血量 | — |
 | `range.down.fallMs` | 350 | 翻倒过渡时长 | 毫秒 |
 | `range.down.downMs` | 4000 | 倒地保持时长 | 毫秒 |
 | `range.down.standUpMs` | 600 | 起身过渡时长 | 毫秒 |
 | `range.down.fallAngleDeg` | 90 | 翻倒角度 | 度 |
+| `range.base.shape` | `square` | 底座形状（square/ring） | — |
+| `range.base.side` | 0.40 | 方座边长 / 圆环外径 | 米 |
+| `range.base.thickness` | 0.012 | 方座厚度 | 米 |
+| `range.base.color` | `#2b3540` | 底座颜色 | — |
+| `range.base.opacity` | 0.75 | 底座不透明度 | — |
 | `damage.body / head / limb` | 34 / 60 / 25 | 部位伤害 | — |
 
 ## 结构
@@ -182,6 +202,7 @@ src/arms-pose.js      手臂蒙皮显隐重放 + 面板枢轴（offset/rot/scale
 src/main.js           固定步长 1/120 主循环、双相机渲染、移动状态、指标采集、__lab 验收接口
 src/panel.js          注册表驱动的实时摆位面板（滑杆/数值框/回默认/URL+JSON 导出）
 tools/sim.mjs         无头跑分（不开浏览器，纯逻辑出 metrics/latest.json）
+tools/smoke.mjs       只读冒烟脚本，两条军规（能进靶场、能开枪命中）的执行入口
 tools/cdp-lab.mjs     走 CDP 跑真机完整验收，出报告 + 截图
 tools/cdp-shots.mjs   按多组 URL 参数出腰射/开镜 A/B 截图
 tools/glb-inspect.mjs 解析 glb 节点层级与 mesh 包围盒，看模型朝向
@@ -352,4 +373,4 @@ node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15
 - 云上验证只覆盖逻辑层：沙箱浏览器起不来 WebGL（`--disable-gpu`），画面和帧率必须在本地有独显的机器上测。
 - 暂无阴影、无后处理、无子弹下坠（靶场都在 30m 内，弹道近似直线）。
 - **CDP 独立 profile 隔离未验证**：`.cdp-profile/` 已在 `.gitignore`，但独立浏览器配置目录与本机默认 profile 的隔离效果尚未专门回归。
-- **仓库从未 push**：现有提交只在本地；模型 `assets/*.glb / *.gltf / *.bin` 不入库，仅用于本地自娱，不公开发布或商用。
+- **远端同步状态**：`origin/main` 目前停在 `12cb1cd`，本地 `main` 领先 6 个提交尚未推送；模型 `assets/*.glb / *.gltf / *.bin` 不入库，仅用于本地自娱，不公开发布或商用。
