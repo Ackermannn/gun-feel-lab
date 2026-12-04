@@ -107,7 +107,13 @@ export async function loadWeaponModel(url, cfg) {
     muzzleSign,
   };
 
-  return { root: outer, wrap, armBones, armsMeshes, mixer, actions, meta, aimPoint, clips };
+  // 枪身非蒙皮网格：供探针/后续锚点参考（不参与手臂蒙皮）
+  const gunMeshes = gun.meshes;
+
+  // 调试/探针：把实例挂到全局，便于 CDP 读取骨骼世界矩阵与包围盒（不影响渲染）
+  if (typeof window !== 'undefined') window.__vm = { root: outer, wrap, armBones, armsMeshes, gunMeshes, mixer, actions, aimPoint, meta };
+
+  return { root: outer, wrap, armBones, armsMeshes, gunMeshes, mixer, actions, meta, aimPoint, clips };
 }
 
 /**
