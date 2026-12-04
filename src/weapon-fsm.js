@@ -19,6 +19,8 @@ export class Weapon {
     this.adsElapsed = null;    // 记录开镜耗时（ms）
     this.shots = 0;
     this.sprintOutDone = false;
+    this.adsLatch = false;     // toggle 模式下的开镜锁存
+    this.prevAim = false;      // 上一帧右键按住状态，用于识别按下沿
   }
 
   get canFire() {
@@ -27,10 +29,17 @@ export class Weapon {
 
   get isAds() { return this.adsProgress > 0.5; }
 
+  /** 失焦 / 指针锁丢失时强制退镜：清锁存，进度在下一帧按时序收回 */
+  forceExitAds() { this.adsLatch = false; }
+
   update(dtMs, input) {
     const events = [];
     const t = this.cfg.timing;
     this.shotTimer = Math.max(0, this.shotTimer - dtMs);
+
+    // 右键按下沿（hold 与 toggle 共用边沿识别）
+    const aimEdge = !!input.aim && !this.prevAim;
+    this.prevAim = !!input.aim;
 
     // ---- 换弹优先
     if (this.state === 'reload') {
@@ -38,7 +47,7 @@ export class Weapon {
       this.adsProgress = Math.max(0, this.adsProgress - dtMs / t.adsMs);
       if (this.reloadTimer <= 0) {
         this.ammo = this.cfg.mag;
-        this.state = input.aim ? 'ads' : 'idle';
+        this.state = this.adsLatch ? 'ads' : 'idle';
         events.push({ type: 'reloadEnd' });
       }
       return events;
@@ -48,13 +57,15 @@ export class Weapon {
       const empty = this.ammo === 0;
       this.reloadTimer = empty ? t.reloadEmptyMs : t.reloadMs;
       this.state = 'reload';
+      this.adsLatch = false; // 换弹打断开镜
       events.push({ type: 'reloadStart', durationMs: this.reloadTimer });
       return events;
     }
 
-    // ---- 冲刺
+    // ---- 冲刺（打断开镜，并清掉 toggle 锁存）
     const wantSprint = input.sprint && !input.aim && !input.fire;
     if (wantSprint) {
+      this.adsLatch = false;
       if (this.state !== 'sprint') {
         this.state = 'sprint';
         this.sprintTimer = t.sprintOutMs;
@@ -69,8 +80,12 @@ export class Weapon {
       return events;
     }
 
+    // ---- 瞄准模式：hold=按住进镜；toggle=点按切换锁存
+    if (this.cfg.adsMode !== 'hold' && aimEdge) this.adsLatch = !this.adsLatch;
+    const wantAds = this.cfg.adsMode === 'toggle' ? this.adsLatch : (input.aim && !input.sprint);
+
     // ---- 开镜进度
-    const adsTarget = input.aim && !input.sprint ? 1 : 0;
+    const adsTarget = wantAds ? 1 : 0;
     const step = dtMs / t.adsMs;
     if (this.adsProgress < adsTarget) {
       this.adsProgress = Math.min(adsTarget, this.adsProgress + step);
