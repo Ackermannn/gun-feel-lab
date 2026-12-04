@@ -17,8 +17,8 @@ export const GROUPS = [
       { label: '显示手臂', key: 'arms', path: ['viewmodel', 'showArms'], def: false, type: 'check' },
       { label: '调试行', key: 'dbg', path: ['viewmodel', 'showDbg'], def: false, type: 'check' },
       { label: '瞄准触发', key: 'adsmode', path: ['adsMode'], type: 'select', options: ['hold', 'toggle'], optionLabels: { hold: '按住右键瞄准', toggle: '点击切换瞄准' }, def: 'hold' },
-      { label: '开镜预览', key: 'adspreview', path: ['adsPreview'], type: 'check', exclusive: 'preview', def: false },
-      { label: '腰射预览', key: 'hippreview', path: ['hipPreview'], type: 'check', exclusive: 'preview', def: false },
+      { label: '开镜预览', key: 'adsPreview', path: ['adsPreview'], type: 'check', exclusive: 'preview', def: false },
+      { label: '腰射预览', key: 'hipPreview', path: ['hipPreview'], type: 'check', exclusive: 'preview', def: false },
     ],
   },
   {
@@ -85,6 +85,47 @@ export const GROUPS = [
       { label: '倒地保持 ms', key: 'tdown', path: ['range', 'down', 'downMs'], min: 0, max: 10000, step: 200, def: 4000 },
       { label: '起身 ms', key: 'tstand', path: ['range', 'down', 'standUpMs'], min: 100, max: 2000, step: 20, def: 600 },
       { label: '翻倒角度°', key: 'tangle', path: ['range', 'down', 'fallAngleDeg'], min: 0, max: 120, step: 5, def: 90 },
+    ],
+  },
+  {
+    title: '相机视场',
+    items: [
+      { label: '腰射 FOV', key: 'hipFov', path: ['camera', 'hipFov'], min: 60, max: 110, step: 1, def: 90 },
+      { label: '开镜 FOV', key: 'adsFov', path: ['camera', 'adsFov'], min: 60, max: 110, step: 1, def: 82 },
+      { label: '开镜过渡 ms', key: 'adsMs', path: ['timing', 'adsMs'], min: 80, max: 600, step: 10, def: 240 },
+    ],
+  },
+  {
+    title: '晃动与呼吸',
+    items: [
+      { label: '位置 sway 增益', key: 'swayPosGain', path: ['viewmodel', 'swayPosGain'], min: 0, max: 200, step: 1, def: 90 },
+      { label: '旋转 sway 增益', key: 'swayRotGain', path: ['viewmodel', 'swayRotGain'], min: 0, max: 100, step: 1, def: 14 },
+      { label: '位置 sway 上限', key: 'maxSwayPos', path: ['viewmodel', 'maxSwayPos'], min: 0, max: 0.1, step: 0.005, def: 0.02 },
+      { label: '旋转 sway 上限°', key: 'maxSwayRotDeg', path: ['viewmodel', 'maxSwayRotDeg'], min: 0, max: 10, step: 0.1, def: 1.2 },
+      { label: '呼吸幅度', key: 'bobAmp', path: ['viewmodel', 'bobAmp'], min: 0, max: 0.05, step: 0.002, def: 0.012 },
+      { label: '呼吸频率', key: 'bobFreq', path: ['viewmodel', 'bobFreq'], min: 0, max: 5, step: 0.1, def: 1.7 },
+      { label: '开镜稳定系数', key: 'adsStabilityK', path: ['viewmodel', 'adsStabilityK'], min: 0, max: 2, step: 0.05, def: 1 },
+    ],
+  },
+  {
+    title: '后坐位移',
+    items: [
+      { label: '后坐位移', key: 'kickBack', path: ['viewmodel', 'kickBack'], min: 0, max: 0.2, step: 0.005, def: 0.035 },
+      { label: '后坐旋转°', key: 'kickRotDeg', path: ['viewmodel', 'kickRotDeg'], min: 0, max: 10, step: 0.1, def: 2.4 },
+    ],
+  },
+  {
+    title: '冲刺姿态',
+    items: [
+      { label: '俯仰 P', key: 'sprintP', path: ['viewmodel', 'sprintRot', 0], min: -25, max: 25, step: 0.5, deg: true, def: 12.6 },
+      { label: '偏航 Y', key: 'sprintYaw', path: ['viewmodel', 'sprintRot', 1], min: -60, max: 60, step: 0.5, deg: true, def: -31.5 },
+      { label: '横滚 R', key: 'sprintR', path: ['viewmodel', 'sprintRot', 2], min: -25, max: 25, step: 0.5, deg: true, def: 5.7 },
+    ],
+  },
+  {
+    title: '枪身长度',
+    items: [
+      { label: '枪身长度', key: 'gunLength', path: ['viewmodel', 'gunLength'], min: 0.3, max: 1.5, step: 0.01, def: 0.75 },
     ],
   },
 ];

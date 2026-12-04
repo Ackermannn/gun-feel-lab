@@ -106,6 +106,8 @@ async function boot() {
       setPath(cfg, d.path, v);
     }
   }
+  // 预览互斥兜底：URL 同时带两个开关时优先开镜预览
+  if (cfg.adsPreview && cfg.hipPreview) cfg.hipPreview = false;
   if (location.hash === '#dbg') urlKeys.add('dbg');
   // 持久化存档：URL > localStorage > config 默认；首帧渲染前套上，避免先闪默认值再跳回
   const saved = readSaved();
@@ -474,15 +476,19 @@ async function boot() {
       const basePos = lerp3(vmCfg.hipPos, adsBase, ads);
       const baseRot = lerp3(vmCfg.hipRot, vmCfg.adsRot, ads);
 
-      // sway：鼠标速度驱动，弹簧回中
+      // sway：鼠标速度驱动，弹簧回中；刚度取面板 swayPosGain
       const swayCap = vmCfg.maxSwayPos;
       const tx = Math.max(-1, Math.min(1, inp.lookDx / 40)) * swayCap;
       const ty = Math.max(-1, Math.min(1, -inp.lookDy / 40)) * swayCap;
-      const kSway = 80, cSway = 14;
+      const kSway = vmCfg.swayPosGain || 80, cSway = 14;
       vmState.swayVX += ((tx - vmState.swayX) * kSway - cSway * vmState.swayVX) * dtReal;
       vmState.swayVY += ((ty - vmState.swayY) * kSway - cSway * vmState.swayVY) * dtReal;
       vmState.swayX += vmState.swayVX * dtReal;
       vmState.swayY += vmState.swayVY * dtReal;
+
+      // 开镜稳定系数：1 = 不抑制；ADS 期间按系数压 sway/bob 幅度
+      const stabK = vmCfg.adsStabilityK ?? 1;
+      const adsDamp = 1 - ads * (1 - stabK);
 
       // kick 弹簧
       vmState.kickZV += (-120 * vmState.kickZ - 20 * vmState.kickZV) * dtReal;
@@ -494,14 +500,19 @@ async function boot() {
       vmState.bobT += dtReal * (0.2 + 1.8 * moveState.speed01);
       const bob = Math.sin(vmState.bobT * Math.PI * 2 * vmCfg.bobFreq) * vmCfg.bobAmp * (0.12 + 1.1 * moveState.speed01);
 
+      // 旋转 sway：由位置 sway 派生，幅度受 swayRotGain 与 maxSwayRotDeg 约束
+      const rotCap = (vmCfg.maxSwayRotDeg ?? 1.2) * DEG;
+      const rsX = clamp(vmState.swayY * (vmCfg.swayRotGain || 14) * 0.01, -rotCap, rotCap);
+      const rsY = clamp(-vmState.swayX * (vmCfg.swayRotGain || 14) * 0.01, -rotCap, rotCap);
+
       vm.root.position.set(
-        basePos.x + vmState.swayX * (1 - ads * 0.7),
-        basePos.y + vmState.swayY * (1 - ads * 0.7) + bob,
+        basePos.x + vmState.swayX * adsDamp * (1 - ads * 0.7),
+        basePos.y + vmState.swayY * adsDamp * (1 - ads * 0.7) + bob * adsDamp,
         basePos.z + vmState.kickZ * 0.02,
       );
       vm.root.rotation.set(
-        baseRot.x + vmState.kickRot * 0.006 + (weapon.state === 'sprint' ? vmCfg.sprintRot[0] : 0),
-        baseRot.y + (weapon.state === 'sprint' ? vmCfg.sprintRot[1] : 0),
+        baseRot.x + vmState.kickRot * 0.006 + rsX + (weapon.state === 'sprint' ? vmCfg.sprintRot[0] : 0),
+        baseRot.y + rsY + (weapon.state === 'sprint' ? vmCfg.sprintRot[1] : 0),
         baseRot.z + (weapon.state === 'sprint' ? vmCfg.sprintRot[2] : 0),
       );
       // 面板实时调参：枪身缩放 / 手臂枢轴 / vm fov 直接回填，不重建几何与材质
