@@ -2,7 +2,7 @@
 /**
  * Arms 骨架取证：解析 weapon.glb 的 nodes / skins / inverseBindMatrices / 动画通道，
  * 落成可复盘的 JSON（metrics/arms/glb-skeleton.json）。
- * 用法：node tools/arms-forensic.mjs
+ * 用法：node ai-notes/取证脚本/手臂骨骼取证.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';

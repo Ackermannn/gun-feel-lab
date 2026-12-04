@@ -8,7 +8,7 @@
  *      chromium --headless=new --no-sandbox --enable-unsafe-swiftshader \
  *        --use-gl=angle --use-angle=swiftshader \
  *        --remote-debugging-port=9240 --user-data-dir=.cdp-profile about:blank
- *   3) 采证：      node tools/eye-relief-measure.mjs
+ *   3) 采证：      node ai-notes/取证脚本/贴腮测量.mjs
  *
  * 环境变量：CDP_PORT（默认 9240）、SERVER_PORT（默认 8103）、OUT（输出目录）。
  *
