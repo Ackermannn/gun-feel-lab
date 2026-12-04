@@ -48,6 +48,11 @@ export async function loadWeaponModel(url, cfg) {
   const c3 = box3.getCenter(new THREE.Vector3());
   wrap.position.set(-c3.x, -c3.y, -c3.z);
 
+  // 4.5) 收集手臂骨骼（武器关节排除）。骨架父子链保持原样不重排，
+  // 手臂偏移/缩放/旋转在帧循环里按骨骼世界矩阵叠加，避免重排导致蒙皮错位。
+  const armBones = [];
+  root.traverse((o) => { if (o.isBone && !/^weapon/.test(o.name || '')) armBones.push(o); });
+
   wrap.traverse((o) => {
     if (o.isMesh || o.isSkinnedMesh) {
       o.frustumCulled = false;
@@ -96,7 +101,7 @@ export async function loadWeaponModel(url, cfg) {
     muzzleSign,
   };
 
-  return { root: outer, wrap, mixer, actions, meta, aimPoint, clips };
+  return { root: outer, wrap, armBones, mixer, actions, meta, aimPoint, clips };
 }
 
 /**
