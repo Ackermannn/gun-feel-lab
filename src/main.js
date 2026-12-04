@@ -331,14 +331,24 @@ async function boot() {
     if (inp.aim && adsStartAt === null && metrics.adsMs === null) onAimPress();
 
     // ---- 移动：WASD 走/Shift 冲刺，速度回落指数式，开镜时减速
+    // 水平位移由当前相机 yaw 实时解算：前向量 (-sin yaw, 0, -cos yaw)，
+    // 右向量 = 前向量 × 世界 up；pitch 不参与水平方向。斜向先归一化，避免 √2 倍速。
     const dir = inp.moving;
+    const fwd = -dir.z;            // W=+1，S=-1
+    const strafe = dir.x;          // D=+1，A=-1
+    const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
+    let worldX = fwd * -sinY + strafe * cosY;
+    let worldZ = fwd * -cosY + strafe * -sinY;
+    const wLen = Math.hypot(worldX, worldZ);
+    const hasMove = wLen > 1e-6;
+    if (hasMove) { worldX /= wLen; worldZ /= wLen; }
     const maxSpeed = (inp.sprint && !weapon.isAds)
       ? mv.sprintSpeed
       : mv.walkSpeed * (weapon.isAds ? mv.adsSpeedK : 1);
     const ax = mv.accel * dtReal;
     const dc = mv.decel * dtReal;
-    moveState.vx = approach(moveState.vx, dir.x * maxSpeed, dir.x !== 0 ? ax : dc);
-    moveState.vz = approach(moveState.vz, dir.z * maxSpeed, dir.z !== 0 ? ax : dc);
+    moveState.vx = approach(moveState.vx, hasMove ? worldX * maxSpeed : 0, hasMove ? ax : dc);
+    moveState.vz = approach(moveState.vz, hasMove ? worldZ * maxSpeed : 0, hasMove ? ax : dc);
     eye.x = clamp(eye.x + moveState.vx * dtReal, mv.boundsX[0], mv.boundsX[1]);
     eye.z = clamp(eye.z + moveState.vz * dtReal, mv.boundsZ[0], mv.boundsZ[1]);
     moveState.speed01 = Math.min(1, Math.hypot(moveState.vx, moveState.vz) / mv.sprintSpeed);
