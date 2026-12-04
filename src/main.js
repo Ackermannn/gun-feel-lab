@@ -23,6 +23,8 @@ const hud = {
   toast: document.getElementById('toast'),
   adsStatus: document.getElementById('ads-status'),
   adsText: document.querySelector('#ads-status .ads-text'),
+  panelHint: document.getElementById('panel-hint'),
+  panelClose: document.getElementById('panel-close'),
 };
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -185,7 +187,37 @@ async function boot() {
   // 窗口失焦 / 指针锁丢失强制退镜，不卡在 ADS
   const forceExitAds = () => weapon.forceExitAds();
   window.addEventListener('blur', forceExitAds);
-  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) forceExitAds(); });
+
+  // ---------- 面板开合与输入挂起 ----------
+  // 唯一真源：panelOpen（main 内）；input.paused 由它镜像，面板 DOM 类名也由它同步。
+  let panelOpen = false;
+  const panelEl = document.getElementById('panel');
+  function refreshHint() {
+    if (!hud.panelHint) return;
+    if (panelOpen) { hud.panelHint.hidden = false; hud.panelHint.textContent = '面板已开 · 点击画面继续游戏'; }
+    else if (!document.pointerLockElement) { hud.panelHint.hidden = false; hud.panelHint.textContent = '点击画面继续游戏'; }
+    else hud.panelHint.hidden = true;
+  }
+  function setPanelOpen(on) {
+    panelOpen = on;
+    input.paused = on;
+    panelEl.classList.toggle('show', on);
+    if (on) {
+      // 交还光标；清掉按住的开火/瞄准并强制退镜，避免面板里点滑杆走火或卡在 ADS
+      input.fireHeld = false;
+      input.aimHeld = false;
+      forceExitAds();
+      if (document.exitPointerLock) document.exitPointerLock();
+    }
+    refreshHint();
+  }
+  window.__setPanelOpen = setPanelOpen;
+  document.addEventListener('pointerlockchange', () => {
+    if (!document.pointerLockElement) forceExitAds();
+    refreshHint();
+  });
+  if (hud.panelClose) hud.panelClose.addEventListener('click', () => setPanelOpen(false));
+  addEventListener('keydown', (e) => { if (e.code === 'Escape') setPanelOpen(false); });
   const recoil = new Recoil(cfg);
   const spread = new Spread(cfg);
   const audio = new GunAudio(cfg);
@@ -320,7 +352,11 @@ async function boot() {
   function onAimPress() { if (adsStartAt === null && metrics.adsMs === null) adsStartAt = performance.now(); }
 
   // 首次点击：初始化音频 + 锁定指针
-  canvas.addEventListener('click', () => { audio.init(); audio.resume(); });
+  canvas.addEventListener('click', () => {
+    audio.init(); audio.resume();
+    // 面板关闭后由用户点击画面重新抢锁；面板开着时不自动锁
+    if (!panelOpen && !document.pointerLockElement && canvas.requestPointerLock) canvas.requestPointerLock();
+  });
 
   // ---------- 主循环 ----------
   let last = performance.now();

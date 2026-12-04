@@ -8,6 +8,7 @@ export class Input {
     this.fireHeld = false;
     this.aimHeld = false;
     this.reloadEdge = false;
+    this.paused = false;               // 面板打开时挂起玩法输入
     this.sensitivity = 0.0022;         // 弧度/像素
     this.adsSensRatio = 0.8;
 
@@ -53,9 +54,14 @@ export class Input {
     return l > 0 ? { x: x / l, z: z / l } : { x: 0, z: 0 };
   }
 
-  /** 每帧取一次状态，取完清零位移与边沿 */
+  /** 每帧取一次状态，取完清零位移与边沿；暂停时玩法输入全部挂起 */
   sample(adsProgress) {
     const sens = this.sensitivity * (1 - (1 - this.adsSensRatio) * adsProgress);
+    if (this.paused) {
+      this.reloadEdge = false;
+      this.dx = 0; this.dy = 0;
+      return { aim: false, fire: false, sprint: false, reload: false, moving: { x: 0, z: 0 }, lookDx: 0, lookDy: 0, sens };
+    }
     const out = {
       aim: this.aimHeld,
       fire: this.fireHeld,

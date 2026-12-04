@@ -107,6 +107,12 @@
   .ads-dot { width: 8px; height: 8px; border-radius: 50%; background: #5f6b78; }
   .ads-status.on .ads-dot { background: #7fc98a; box-shadow: 0 0 6px #7fc98a; }
   .ads-status.on { color: var(--ink); }
+  #panel-hint { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 26;
+    background: rgba(16,22,28,.92); border: 1px solid var(--accent); color: var(--accent);
+    border-radius: 10px; padding: 8px 16px; font-size: 12px; letter-spacing: .04em; pointer-events: none; }
+  #panel-close { margin-left: 8px; background: #1b232c; border: 1px solid var(--line); color: var(--dim);
+    border-radius: 5px; width: 22px; height: 22px; cursor: pointer; float: right; }
+  #panel-close:hover { color: var(--ink); border-color: var(--accent); }
 </style>
 <script type="importmap">
 {
@@ -132,8 +138,10 @@
   <div id="dbg" style="position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:#4b5765;font-variant-numeric:tabular-nums;"></div>
 </div>
 
+<div id="panel-hint" hidden>面板已开 · 点击画面继续游戏</div>
+
 <div id="panel">
-  <h2>参数面板</h2>
+  <h2>参数面板 <button id="panel-close" title="关闭面板">✕</button></h2>
   <div id="ads-status" class="ads-status"><span class="ads-dot"></span><span class="ads-text">未瞄准</span></div>
   <div id="panel-rows"></div>
   <div class="hint">滑杆 / 数字框即时生效，刷新重置；P 开合面板。底部可复制 URL 参数、复制 JSON 片段或落地 panel-export.json。</div>

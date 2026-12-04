@@ -429,12 +429,19 @@ const wait = setInterval(async () => {
 }, 60);
 setTimeout(() => clearInterval(wait), 12000);
 
-// P 开关面板；URL ?panel=1 开场即展开
+// P 开关面板；URL ?panel=1 开场即展开。开合状态统一交给 main 钩子（唯一真源）。
+const setPanelOpenUi = (on) => {
+  if (typeof window.__setPanelOpen === 'function') window.__setPanelOpen(on);
+  else document.getElementById('panel').classList.toggle('show', on);
+};
 addEventListener('keydown', (e) => {
-  if (e.code === 'KeyP') document.getElementById('panel').classList.toggle('show');
+  if (e.code === 'KeyP') setPanelOpenUi(!document.getElementById('panel').classList.contains('show'));
 });
 if (new URLSearchParams(location.search).get('panel') === '1') {
-  document.getElementById('panel').classList.add('show');
+  const t = setInterval(() => {
+    if (typeof window.__setPanelOpen === 'function') { clearInterval(t); setPanelOpenUi(true); }
+  }, 60);
+  setTimeout(() => clearInterval(t), 12000);
 }
 
 // 开场层（沿用既有行为）
