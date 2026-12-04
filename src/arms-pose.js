@@ -23,10 +23,8 @@ const _offset = new THREE.Vector3();
 const _euler = new THREE.Euler();
 const _quat = new THREE.Quaternion();
 const _scale = new THREE.Vector3();
+const _parentInv = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
-const _pos = new THREE.Vector3();
-const _rot = new THREE.Quaternion();
-const _scl = new THREE.Vector3();
 const IDENTITY = new THREE.Matrix4();
 
 /**
@@ -55,15 +53,38 @@ export function applyArmsPose(vm, cfg, state) {
     && Math.abs(e[12])<1e-6 && Math.abs(e[13])<1e-6 && Math.abs(e[14])<1e-6
     && Math.abs(e[1])<1e-6 && Math.abs(e[2])<1e-6 && Math.abs(e[4])<1e-6
     && Math.abs(e[6])<1e-6 && Math.abs(e[8])<1e-6 && Math.abs(e[9])<1e-6;
-  if (isIdentity) return;
 
-  for (const b of vm.armBones) {
-    _local.copy(b.parent ? b.parent.matrixWorld : IDENTITY).invert()
-      .multiply(_globalPivot).multiply(b.matrixWorld);
+  // 中性路径先复位上一轮被锁住矩阵的骨骼：恢复 matrixAutoUpdate，让 mixer 的
+  // 局部 TRS 重新驱动矩阵；否则矩阵停留在上一帧的枢轴姿态上，骨架会被冻结。
+  if (isIdentity) {
+    for (const b of vm.armBones) {
+      if (b.matrixAutoUpdate === false) {
+        b.matrixAutoUpdate = true;
+        b.updateMatrix();
+      }
+    }
+    return;
+  }
+
+  // armBones 子树的根骨骼：父节点不在手臂骨骼集合内。整体枢轴只套在这些根骨骼上，
+  // 子骨骼随父级世界矩阵自然跟随；不再对每根骨骼重复套同一枢轴，避免父骨套一次、
+  // 子骨再基于含父变换的世界矩阵套一次的级联倍增。
+  const armBoneSet = new Set(vm.armBones);
+  const roots = vm.armBones.filter((b) => !b.parent || !armBoneSet.has(b.parent));
+
+  // mixer.update 刚改写了骨骼局部 TRS，但 matrixWorld 还是上一帧遗留。先把当前
+  // 局部变换整棵子树推到世界矩阵，保证下面的回写基于同一帧的正确世界矩阵。
+  for (const b of roots) b.matrix.compose(b.position, b.quaternion, b.scale);
+  vm.root.updateWorldMatrix(true, true);
+
+  for (const b of roots) {
+    // 新局部 = parentInv * P * W；直接保留完整 4×4 矩阵写回 b.matrix，不做
+    // decompose（decompose 会丢掉局部基里可能存在的剪切分量）。matrixAutoUpdate
+    // 置 false，避免渲染前的 updateMatrixWorld 用 TRS 把我们写好的矩阵冲掉；
+    // 下一帧进入本函数时会先从 mixer 权威 TRS 重组局部基矩阵（见上）。
+    _parentInv.copy(b.parent ? b.parent.matrixWorld : IDENTITY).invert();
+    _local.copy(_parentInv).multiply(_globalPivot).multiply(b.matrixWorld);
     b.matrix.copy(_local);
-    _local.decompose(_pos, _rot, _scl);
-    b.position.copy(_pos);
-    b.quaternion.copy(_rot);
-    b.scale.copy(_scl);
+    b.matrixAutoUpdate = false;
   }
 }
