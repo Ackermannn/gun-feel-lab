@@ -28,7 +28,7 @@ bash tools/fetch-model.sh     # 下载到 assets/weapon.glb
 | WASD | 前后左右移动 |
 | Shift | 冲刺（仅未开镜、未开火时进入，`sprintOutMs` 300ms 出枪） |
 | R | 换弹（2.1s / 空仓 2.4s） |
-| P | 参数面板（拖动即时生效） |
+| P | 摆位面板（拖动即时生效；URL `?panel=1` 开场即展开） |
 | F2 | 导出 `metrics.json` |
 
 移动与射击互相耦合：开镜时移速按 `adsSpeedK` 折减；当前移动速度（归一化 `speed01`）会反过来加大开火散布、撑大准心环，并驱动枪身 bob，走得越快散得越开。
@@ -67,6 +67,58 @@ bash tools/fetch-model.sh     # 下载到 assets/weapon.glb
 | t20 | 20m | 左右横移 ±2.4m @0.55Hz，练提前量 |
 | t25 | 25m | 只露头，练头部倍率（60 伤害 2 发） |
 
+### 靶子击倒与自动起身
+
+每个靶独立累计伤害：伤害沿用 `damage.body / head / limb`（34 / 60 / 25），血量阈值在 `range.down.hp`（默认 100）。胸靶 3 发身体（34×3=102）即倒，头靶 2 发（60×2）。
+
+- **击倒**：血量到 0 后，靶绕自己底边轴向后方翻倒约 90°，`fallMs`（默认 350ms）缓动落地，不瞬移；倒地时叠一声低频闷响（`audio.down()`，程序化合成）。
+- **倒地不可命中**：`boxes()` 不返回非站立状态的靶，倒地/翻倒/起身过程中子弹打到该靶不计 `hits / headshots`（`shots` 照常累加），由命中流程兜底吸收。
+- **自动起身**：倒地保持 `downMs`（默认 4000ms）后，用 `standUpMs`（默认 600ms）缓动立回；起身后恢复原位移与可命中状态。横移靶 `t20` 的横移相位由连续时钟驱动，倒地/起身期间不重置，起身后继续同相位横移，不跳变。
+- **朝向**：靶纸材质为双面（`DoubleSide`），翻倒后不会露出空白背面；命中闪红复用既有 `flash` 逻辑。
+
+`range.down` 配置项（新增段，未改动任何既有默认值）：
+
+| 字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| `hp` | 100 | 单靶等效致死血量 |
+| `fallMs` | 350 | 翻倒过渡时长（毫秒） |
+| `downMs` | 4000 | 倒地保持时长，到时自动起身（毫秒） |
+| `standUpMs` | 600 | 起身过渡时长（毫秒） |
+| `fallAngleDeg` | 90 | 翻倒角度（度，向后翻） |
+
+URL 覆盖（参数名与面板一致）：`?thp=`、`?tfall=`、`?tdown=`、`?tstand=`、`?tangle=`。
+
+## 摆位面板（P）
+
+面板由一张**参数注册表**（`src/panel.js` 的 `GROUPS` 描述符数组）驱动：每组参数一行描述符 `{ label, key, path, min, max, step, deg, def }`，滑杆、数值框、当前值/默认值对照、一键回默认、URL 与 JSON 导出都从这张表生成；新增参数只需往数组里加一项。
+
+- 滑杆拖动与数字输入框**双向同步**；每行显示当前值与默认值，非默认值高亮；↺ 一键回默认。
+- 改动实时回填 `cfg`，不刷新页面、不重建几何材质。
+- 覆盖参数：枪身缩放 K、腰射位置 xyz、腰射旋转 p/y/r（度）、开镜位置 xyz、手臂偏移 xyz、手臂缩放、手臂旋转 p/y/r（度）、viewmodel FOV，以及上表全部靶击倒参数；另有「显示手臂」开关。
+- **导出**：底部三个按钮——复制 URL 查询串、复制可写回 config 的 JSON 片段、落地 `panel-export.json`（Blob 下载）。URL 只带非默认值；JSON 含 `viewmodel` 段与 `range.down` 段，旋转在 JSON 内为弧度。最近一次导出暂存在 `window.__lastPanelExport = { url, json }` 供脚本读取。
+
+## 参数默认值清单
+
+> 本轮只**新增** `range.down` 段与手臂微调字段；下表「既有默认」一列在本轮**未被改动**，仍以 `config/weapon.config.json` 为准。
+
+| 字段 | 默认值 | 谁在用 | 备注 |
+| --- | --- | --- | --- |
+| `viewmodel.modelScaleK` | 1.4 | 枪身视觉缩放 | 既有默认，未改 |
+| `viewmodel.vmFov` | 60 | viewmodel 相机 FOV | 既有默认，未改 |
+| `viewmodel.hipPos` | [0.13, -0.16, -0.80] | 腰射位置 | 既有默认，未改 |
+| `viewmodel.hipRot` | [0.0698, 0.1745, -0.1571] | 腰射旋转（弧度） | 既有默认，未改 |
+| `viewmodel.adsPos` | [0, 0, -1.15] | 开镜位置 | 既有默认，未改 |
+| `viewmodel.showArms` | false | 手臂蒙皮显隐 | 既有默认，未改 |
+| `viewmodel.armsOffset` | [0, 0, 0] | 手臂偏移（面板/URL 可调） | 本轮补运行期兜底默认 |
+| `viewmodel.armsRot` | [0, 0, 0] | 手臂旋转（弧度，面板按度显示） | 本轮补运行期兜底默认 |
+| `viewmodel.armsScale` | 1 | 手臂缩放 | 本轮补运行期兜底默认 |
+| `range.down.hp` | 100 | 单靶致死血量 | 本轮新增 |
+| `range.down.fallMs` | 350 | 翻倒过渡时长 | 本轮新增 |
+| `range.down.downMs` | 4000 | 倒地保持时长 | 本轮新增 |
+| `range.down.standUpMs` | 600 | 起身过渡时长 | 本轮新增 |
+| `range.down.fallAngleDeg` | 90 | 翻倒角度（度） | 本轮新增 |
+| `damage.body / head / limb` | 34 / 60 / 25 | 部位伤害 | 既有默认，未改 |
+
 ## 结构
 
 ```
@@ -77,12 +129,12 @@ src/input.js          raw pointer lock、鼠标位移直接进角度、WASD/Shif
 src/weapon-fsm.js     状态机：idle/ads/sprint/reload，纯逻辑
 src/recoil.js         后坐：图案 + 弹簧回位 + 准心真实偏移
 src/ballistics.js     散布模型、圆锥采样、射线-AABB、部位伤害
-src/targets.js        五个靶 + 横移动画 + 命中闪红
+src/targets.js        五个靶 + 横移动画 + 命中闪红 + 累计伤害击倒/自动起身状态机
 src/feedback.js       命中标记、hitstop、枪口焰、弹壳、曳光
-src/audio.js          WebAudio 三层枪声（mechanism / body / tail + near crack）
-src/weapon-model.js   glb 载入、量尺寸、转枪口朝 -Z、缩放、AnimationMixer
+src/audio.js          WebAudio 程序化枪声/命中/换弹/靶倒闷响
+src/weapon-model.js   glb 载入、量尺寸、转枪口朝 -Z、缩放、AnimationMixer、手臂骨骼收集
 src/main.js           固定步长 1/120 主循环、双相机渲染、移动状态、指标采集、__lab 验收接口
-src/panel.js          参数滑杆
+src/panel.js          注册表驱动的实时摆位面板（滑杆/数值框/回默认/URL+JSON 导出）
 tools/sim.mjs         无头跑分（不开浏览器，纯逻辑出 metrics/latest.json）
 tools/cdp-lab.mjs     走 CDP 跑真机完整验收，出报告 + 截图
 tools/cdp-shots.mjs   按多组 URL 参数出腰射/开镜 A/B 截图
@@ -207,7 +259,16 @@ node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15
 | `?exp=<num>` | 覆盖 `toneMappingExposure`，默认 1.2 | `main.js` |
 | `?hipx/hipy/hipz=`、`?adsx/adsy/adsz=` | 覆盖腰射/开镜位置分量 | `main.js` |
 | `?hipP/hipYaw/hipR=` | 覆盖腰射角度（单位：度） | `main.js` |
-| `?arms=1` | 临时显示手臂蒙皮网格 | `main.js` |
+| `?arms=1` | 临时显示手臂蒙皮网格（`viewmodel.showArms`，默认关） | `main.js` |
+| `?ax/ay/az=` | 覆盖手臂偏移 xyz | `main.js` / `panel.js` |
+| `?as=` | 覆盖手臂缩放系数（默认 1） | `main.js` / `panel.js` |
+| `?ap/ayaw/ar=` | 覆盖手臂旋转 p/y/r（单位：度） | `main.js` / `panel.js` |
+| `?panel=1` | 开场即展开摆位面板（否则按 P 开合） | `panel.js` |
+| `?thp=` | 覆盖 `range.down.hp` 致死血量 | `main.js` / `panel.js` |
+| `?tfall=` | 覆盖 `range.down.fallMs` 翻倒时长（毫秒） | `main.js` / `panel.js` |
+| `?tdown=` | 覆盖 `range.down.downMs` 倒地保持时长（毫秒） | `main.js` / `panel.js` |
+| `?tstand=` | 覆盖 `range.down.standUpMs` 起身时长（毫秒） | `main.js` / `panel.js` |
+| `?tangle=` | 覆盖 `range.down.fallAngleDeg` 翻倒角度（度） | `main.js` / `panel.js` |
 | `?mz=<sign>` | 强制枪口朝向符号 | `main.js` |
 | `?gunlen=<num>` | 覆盖 `viewmodel.gunLength`（视觉枪长，米） | `main.js` |
 
@@ -225,7 +286,7 @@ node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15
 ## 已知限制
 
 - **走位无碰撞**：人物可以穿过靶子和场景物体，只有 `boundsX / boundsZ` 边界钳制，没有物理碰撞体。
-- **手臂网格默认隐藏**：配置 `viewmodel.showArms` 默认 `false`；模型骨架与枪身原点不重合，直接显示手臂会穿模，需要看手臂时临时用 `?arms=1`。
+- **手臂网格默认隐藏**：配置 `viewmodel.showArms` 默认 `false`（本轮未改动该默认值）。idle 握枪动作已接入播放，手臂能握住护木；骨架父子链与枪身原点不重合，偏移/缩放/旋转微调走面板或 `?ax/ay/az/as/ap/ayaw/ar=`，骨架链不做重排（重排会破坏蒙皮绑定）。
 - **命中判定是 AABB**：射线打盒子包围体，不是精确网格；够用，但打靶纸边缘会有一点误差。
 - 云上验证只覆盖逻辑层：沙箱浏览器起不来 WebGL（`--disable-gpu`），画面和帧率必须在本地有独显的机器上测。
 - 暂无阴影、无后处理、无子弹下坠（靶场都在 30m 内，弹道近似直线）。
