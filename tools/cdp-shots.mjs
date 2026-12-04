@@ -2,7 +2,7 @@
 /**
  * 摆位 A/B 截图：一次跑多组 URL 参数，出腰射 + 开镜两张，放在一起比
  *
- * 用法：node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.4&adsz=-1.15"
+ * 用法：node tools/cdp-shots.mjs "k=1.0&eyeRelief=0.08" "k=1.4&eyeRelief=0.117"
  * 产出：metrics/ab/<标签>-hip.png / -ads.png
  */
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import path from 'node:path';
 const CDP = Number(process.env.CDP_PORT || 9223);
 const variants = process.argv.slice(2);
 if (!variants.length) {
-  console.error('至少给一组参数，例如 node tools/cdp-shots.mjs "k=1.0&adsz=-0.95"');
+  console.error('至少给一组参数，例如 node tools/cdp-shots.mjs "k=1.0&eyeRelief=0.08"');
   process.exit(1);
 }
 

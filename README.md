@@ -148,7 +148,8 @@ URL 覆盖（参数名与面板一致）：`?thp=`、`?tfall=`、`?tdown=`、`?t
 | `viewmodel.vmFov` | 60 | viewmodel 相机 FOV | 度 |
 | `viewmodel.hipPos` | [0.13, -0.16, -0.80] | 腰射位置 | 米 |
 | `viewmodel.hipRot` | [0.0698, 0.1745, -0.1571] | 腰射旋转 | 弧度（面板 4° / 10° / -9°） |
-| `viewmodel.adsPos` | [0, 0, -1.15] | 开镜位置 | 米 |
+| `viewmodel.adsPos` | [0, 0, 0] | 开镜左右/上下偏移 | 米（z 槽位保留兼容，不再承担目距） |
+| `viewmodel.eyeRelief` | 0.117 | 眼睛到后照门轴向距离（独占目距职责） | 米 |
 | `viewmodel.adsRot` | [0, 0, 0] | 开镜旋转 | 弧度 |
 | `viewmodel.showArms` | false | 手臂蒙皮显隐 | 默认隐藏 |
 | `viewmodel.showDbg` | false | 底部调试行显隐 | 默认隐藏 |
@@ -272,7 +273,7 @@ node tools/cdp-lab.mjs [cdpPort]   # 端口缺省 9223
 
 ```bash
 # 每组一个 URL 查询串参数；端口用环境变量 CDP_PORT，缺省 9223
-node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15"
+node tools/cdp-shots.mjs "k=1.0&eyeRelief=0.08" "k=1.1&eyeRelief=0.117" "k=1.4&eyeRelief=0.18"
 ```
 
 每组参数先出腰射一张、再开镜一张，产出在 `metrics/ab/<参数标签>-hip.png` / `-ads.png`，放在一起比摆位与缩放。
@@ -325,7 +326,8 @@ node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15
 | `?vmfov=<num>` | 覆盖 viewmodel 相机 FOV | `main.js` |
 | `?exp=<num>` | 覆盖 `toneMappingExposure`，默认 1.2（整体曝光，枪身与世界一起变） | `main.js` |
 | `?amb=<num>` | 覆盖世界环境光强度 `scene.ambient`，默认 6；`0` 即原始暗档；只补世界漫反射，不影响枪身视角光 | `main.js` / `panel.js` |
-| `?hipx/hipy/hipz=`、`?adsx/adsy/adsz=` | 覆盖腰射/开镜位置分量 | `main.js` |
+| `?hipx/hipy/hipz=`、`?adsx/adsy=` | 覆盖腰射/开镜位置左右上下分量（轴向目距走 `?eyeRelief=`） | `main.js` |
+| `?eyeRelief=<num>` | 覆盖 `viewmodel.eyeRelief`（眼睛到后照门轴向距离，米）；只改目距，不动左右上下 | `main.js` / `panel.js` |
 | `?hipP/hipYaw/hipR=` | 覆盖腰射角度（单位：度） | `main.js` |
 | `?adsP/adsYaw/adsR=` | 覆盖开镜旋转 p/y/r（单位：度） | `main.js` / `panel.js` |
 | `?showArms=1`（别名 `?arms=1`） | 临时显示手臂蒙皮网格（`viewmodel.showArms`，默认关） | `main.js` / `panel.js` |
