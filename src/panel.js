@@ -17,6 +17,8 @@ export const GROUPS = [
       { label: '显示手臂', key: 'arms', path: ['viewmodel', 'showArms'], def: false, type: 'check' },
       { label: '调试行', key: 'dbg', path: ['viewmodel', 'showDbg'], def: false, type: 'check' },
       { label: '瞄准触发', key: 'adsmode', path: ['adsMode'], type: 'select', options: ['hold', 'toggle'], optionLabels: { hold: '按住右键瞄准', toggle: '点击切换瞄准' }, def: 'hold' },
+      { label: '开镜预览', key: 'adspreview', path: ['adsPreview'], type: 'check', exclusive: 'preview', def: false },
+      { label: '腰射预览', key: 'hippreview', path: ['hipPreview'], type: 'check', exclusive: 'preview', def: false },
     ],
   },
   {
@@ -216,7 +218,15 @@ function checkRow(d) {
     row.classList.toggle('nondef', !isDefault(d));
     paintSource(srcEl, d);
   };
-  box.addEventListener('change', () => { writeVal(d, box.checked); scheduleSave(); sync(); });
+  box.addEventListener('change', () => {
+    writeVal(d, box.checked);
+    if (d.exclusive && box.checked) {
+      const other = allDescriptors().find((x) => x.exclusive === d.exclusive && x !== d);
+      if (other) writeVal(other, false);
+    }
+    scheduleSave();
+    build(); // 互斥对侧勾选状态需整表刷新
+  });
   reset.addEventListener('click', () => { writeVal(d, d.def); scheduleSave(); sync(); });
   sync();
   return row;

@@ -73,6 +73,10 @@ async function boot() {
   // 瞄准触发模式：hold（按住进镜，默认）/ toggle（点按切换）
   cfg.adsMode = cfg.adsMode === 'toggle' ? 'toggle' : 'hold';
   if (q.has('adsmode') && ['hold', 'toggle'].includes(q.get('adsmode'))) cfg.adsMode = q.get('adsmode');
+  // 构图预览：开镜/腰射互斥，同时为真时优先开镜预览
+  cfg.adsPreview = cfg.adsPreview === true;
+  cfg.hipPreview = cfg.hipPreview === true;
+  if (cfg.adsPreview && cfg.hipPreview) cfg.hipPreview = false;
   // 手臂独立摆位（默认中性，不改动 config 默认手感）
   cfg.viewmodel.armsOffset = [...(cfg.viewmodel.armsOffset || [0, 0, 0])];
   cfg.viewmodel.armsRot = [...(cfg.viewmodel.armsRot || [0, 0, 0])];
@@ -87,6 +91,20 @@ async function boot() {
   const downKeys = { thp: 'hp', tfall: 'fallMs', tdown: 'downMs', tstand: 'standUpMs', tangle: 'fallAngleDeg' };
   for (const [qk, key] of Object.entries(downKeys)) {
     if (q.has(qk)) cfg.range.down[key] = parseFloat(q.get(qk));
+  }
+  // 注册表驱动的通用 URL 覆盖：按描述符类型/角度换算解析，新参数自动纳入
+  for (const g of GROUPS) {
+    for (const d of g.items) {
+      if (!q.has(d.key)) continue;
+      urlKeys.add(d.key);
+      const raw = q.get(d.key);
+      let v;
+      if (d.type === 'check') v = raw === '1';
+      else if (d.type === 'select') v = d.options.includes(raw) ? raw : d.def;
+      else v = d.deg ? parseFloat(raw) * DEG : parseFloat(raw);
+      if (d.type !== 'check' && d.type !== 'select' && Number.isNaN(v)) continue;
+      setPath(cfg, d.path, v);
+    }
   }
   if (location.hash === '#dbg') urlKeys.add('dbg');
   // 持久化存档：URL > localStorage > config 默认；首帧渲染前套上，避免先闪默认值再跳回
@@ -430,14 +448,16 @@ async function boot() {
     camera.rotation.set(pitch + recoilPitchRad * 0.35 + shakePitch * DEG * 0.05, yaw + recoilYawRad * 0.35 + shakeYaw * DEG * 0.05, 0);
     camera.position.copy(eye);
 
-    const targetFov = lerp(cfg.camera.hipFov, cfg.camera.adsFov, weapon.adsProgress) - fovPunch;
+    // 构图预览：强制拉满/拉零 ads 进度，仅影响 viewmodel 构图与相机 FOV，不改武器状态机
+    const previewAds = cfg.adsPreview ? 1 : (cfg.hipPreview ? 0 : weapon.adsProgress);
+    const targetFov = lerp(cfg.camera.hipFov, cfg.camera.adsFov, previewAds) - fovPunch;
     camera.fov = lerp(camera.fov, targetFov, 1 - Math.exp(-dtReal * 18));
     camera.updateProjectionMatrix();
 
     // ---- viewmodel 姿态
     if (vmReady) {
       const vmCfg = cfg.viewmodel;
-      const ads = weapon.adsProgress;
+      const ads = previewAds;
       // 开镜：adsAdj 是"后照门对准屏幕中心"的兜底基准；面板 adsx/adsy 作为叠加偏移。
       // 基准在模型缩放(k)或枪模视场(vmfov)变化后需要重算，否则调完参数画面对不齐。
       const aim = vm.aimPoint || new THREE.Vector3();
