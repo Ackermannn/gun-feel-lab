@@ -106,9 +106,17 @@ const set = (obj, path, v) => {
   o[path[path.length - 1]] = v;
 };
 
-// ---------- localStorage 存档：结构与 cfg 子树同形 ----------
+// ---------- localStorage 存档：版本信封 { v:1, data:{...} }，data 内为面板单位（角度存度） ----------
+const SAVE_VERSION = 1;
 export function readSaved() {
-  try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { return {}; }
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(LS_KEY)); } catch { raw = null; }
+  // 仅接受本版本信封；旧版无版本号结构、脏数据一律丢弃并清档
+  if (raw && typeof raw === 'object' && raw.v === SAVE_VERSION && raw.data && typeof raw.data === 'object') {
+    return raw.data;
+  }
+  try { localStorage.removeItem(LS_KEY); } catch { /* 忽略 */ }
+  return {};
 }
 export function savedGet(saved, path) {
   let o = saved;
@@ -128,10 +136,14 @@ function savedSet(saved, path, v) {
   }
   o[path[path.length - 1]] = v;
 }
-function writeSaved() {
+/** 整份快照：统一走面板显示单位（角度为度），与读档换算口径一致 */
+function snapshot() {
   const saved = {};
-  for (const d of allDescriptors()) savedSet(saved, d.path, get(cfg, d.path));
-  try { localStorage.setItem(LS_KEY, JSON.stringify(saved)); } catch { /* 隐私模式等写不进就忽略 */ }
+  for (const d of allDescriptors()) savedSet(saved, d.path, readVal(d));
+  return saved;
+}
+function writeSaved() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ v: SAVE_VERSION, data: snapshot() })); } catch { /* 隐私模式等写不进就忽略 */ }
 }
 let saveTimer = null;
 function scheduleSave() {

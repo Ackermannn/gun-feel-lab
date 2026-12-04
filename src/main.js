@@ -89,13 +89,18 @@ async function boot() {
   if (location.hash === '#dbg') urlKeys.add('dbg');
   // 持久化存档：URL > localStorage > config 默认；首帧渲染前套上，避免先闪默认值再跳回
   const saved = readSaved();
+  let restoredCount = 0;
   for (const g of GROUPS) {
     for (const d of g.items) {
       if (urlKeys.has(d.key)) continue;
       const sv = savedGet(saved, d.path);
       if (sv === undefined) continue;
-      setPath(cfg, d.path, d.type === 'check' ? !!sv : d.deg ? sv / DEG : sv);
+      setPath(cfg, d.path, d.type === 'check' ? !!sv : d.deg ? sv * DEG : sv);
+      restoredCount += 1;
     }
+  }
+  if (restoredCount > 0) {
+    console.log(`[panel] 已恢复本地存档：${restoredCount} 项（来源：本机存档；URL 显式指定项以网址为准）`);
   }
   // 调试面板只在 ?dbg=1 或 #dbg 时显示；状态落进 cfg 供面板读写
   const showDbg = q.get('dbg') === '1' || location.hash === '#dbg';
