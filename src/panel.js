@@ -52,16 +52,12 @@ export const GROUPS = [
     ],
   },
   {
-    title: '开镜位置',
+    title: '瞄准模型位置',
+    groupReset: true,
     items: [
-      { label: 'X', key: 'adsx', path: ['viewmodel', 'adsPos', 0], min: -0.15, max: 0.15, step: 0.002, def: 0 },
-      { label: 'Y', key: 'adsy', path: ['viewmodel', 'adsPos', 1], min: -0.2, max: 0.1, step: 0.002, def: 0 },
-    ],
-  },
-  {
-    title: '高级 · 开镜',
-    items: [
-      { label: '贴腮距离', key: 'eyeRelief', path: ['viewmodel', 'eyeRelief'], min: 0.06, max: 0.24, step: 0.005, def: 0.117, hint: '眼睛到后照门的轴向距离（米）；只改目距，不动左右上下偏移。默认缺口内宽约占视宽 8%' },
+      { label: '左右', key: 'adsx', path: ['viewmodel', 'adsPos', 0], min: -0.15, max: 0.15, step: 0.002, def: 0, hint: '数值变大往右移' },
+      { label: '上下', key: 'adsy', path: ['viewmodel', 'adsPos', 1], min: -0.2, max: 0.1, step: 0.002, def: 0, hint: '数值变大往上移' },
+      { label: '前后', key: 'eyeRelief', path: ['viewmodel', 'eyeRelief'], min: 0.06, max: 0.24, step: 0.005, def: 0.117, hint: '数值越小越贴近眼睛、视野越窄；0.117 时缺口约占屏宽 8%' },
     ],
   },
   {
@@ -350,6 +346,12 @@ function numRow(d) {
   slider.addEventListener('input', () => { writeVal(d, slider.value); scheduleSave(); sync(); });
   num.addEventListener('input', () => { writeVal(d, num.value); scheduleSave(); sync(); });
   num.addEventListener('blur', sync);
+  if (d.hint) {
+    const hintEl = document.createElement('div');
+    hintEl.className = 'thint';
+    hintEl.textContent = d.hint;
+    row.appendChild(hintEl);
+  }
   reset.addEventListener('click', () => { set(cfg, d.path, d.deg ? d.def / DEG : d.def); scheduleSave(); sync(); });
   sync();
   return row;
@@ -367,7 +369,24 @@ function build() {
   for (const g of GROUPS) {
     const title = document.createElement('div');
     title.className = 'tgroup';
-    title.textContent = g.title;
+    const tlabel = document.createElement('span');
+    tlabel.textContent = g.title;
+    title.appendChild(tlabel);
+    if (g.groupReset) {
+      const rb = document.createElement('button');
+      rb.className = 'treset tgroup-reset';
+      rb.title = '三轴一起回默认';
+      rb.textContent = '↺ 复位';
+      rb.addEventListener('click', () => {
+        for (const d of g.items) {
+          if (urlLocked(d)) continue; // URL 优先，不被默认覆盖
+          set(cfg, d.path, d.deg ? d.def / DEG : d.def);
+        }
+        scheduleSave();
+        build();
+      });
+      title.appendChild(rb);
+    }
     box.appendChild(title);
     for (const d of g.items) box.appendChild(rowEl(d));
   }
