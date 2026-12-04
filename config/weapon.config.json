@@ -60,7 +60,10 @@
     "kickRotDeg": 2.4,
     "sprintRot": [0.22, -0.55, 0.1],
     "gunLength": 0.75,
-    "modelScaleK": 1.4
+    "modelScaleK": 1.4,
+    "armsOffset": [0, 0, 0],
+    "armsScale": 1,
+    "armsRot": [0, 0, 0]
   },
   "anim": {
     "idle": "Idle",

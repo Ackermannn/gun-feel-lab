@@ -87,10 +87,23 @@ export const GROUPS = [
   },
 ];
 
-const get = (obj, path) => path.reduce((o, k) => o[k], obj);
+const get = (obj, path) => {
+  if (!Array.isArray(path)) return undefined;
+  let o = obj;
+  for (const k of path) {
+    if (o == null || typeof o !== 'object') return undefined;
+    o = o[k];
+  }
+  return o;
+};
 const set = (obj, path, v) => {
-  const parent = path.slice(0, -1).reduce((o, k) => o[k], obj);
-  parent[path[path.length - 1]] = v;
+  let o = obj;
+  for (let i = 0; i < path.length - 1; i += 1) {
+    const k = path[i];
+    if (o[k] == null || typeof o[k] !== 'object') o[k] = {};
+    o = o[k];
+  }
+  o[path[path.length - 1]] = v;
 };
 
 // ---------- localStorage 存档：结构与 cfg 子树同形 ----------
@@ -327,7 +340,7 @@ function resetDefaults(btn) {
   build();
 }
 
-function allDescriptors() { return GROUPS.flat((g) => g.items); }
+function allDescriptors() { return GROUPS.flatMap((g) => g.items); }
 
 function buildUrl() {
   const q = new URLSearchParams();
