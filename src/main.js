@@ -530,7 +530,8 @@ async function boot() {
     aimAt(id) {
       const it = range.items.find((i) => i.spec.id === id);
       if (!it) return null;
-      const p = it.plane.position;
+      // 用靶心世界坐标：横移靶取 rig 当前 x，z 取布局值，y 取牌面中心高度
+      const p = { x: it.rig.position.x, y: it.plane.position.y, z: it.spec.z };
       yaw = Math.atan2(-(p.x - eye.x), -(p.z - eye.z));
       pitch = Math.atan2(p.y - eye.y, Math.hypot(p.x - eye.x, p.z - eye.z));
       return { yawDeg: yaw / DEG, pitchDeg: pitch / DEG };
