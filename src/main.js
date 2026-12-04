@@ -438,12 +438,20 @@ async function boot() {
     if (vmReady) {
       const vmCfg = cfg.viewmodel;
       const ads = weapon.adsProgress;
-      // 开镜：把"后照门参考点"顶到相机轴线上，而不是把枪的包围盒中心对屏
-      if (!vm.adsAdj) {
-        const a = vm.aimPoint || new THREE.Vector3();
-        vm.adsAdj = new THREE.Vector3(-a.x, -a.y, vmCfg.adsPos[2]);
+      // 开镜：adsAdj 是"后照门对准屏幕中心"的兜底基准；面板 adsx/adsy 作为叠加偏移。
+      // 基准在模型缩放(k)或枪模视场(vmfov)变化后需要重算，否则调完参数画面对不齐。
+      const aim = vm.aimPoint || new THREE.Vector3();
+      const adjKey = `${vmCfg.modelScaleK}|${vmCfg.vmFov}`;
+      if (!vm.adsAdj || vm._adjKey !== adjKey) {
+        vm.adsAdj = new THREE.Vector3(-aim.x, -aim.y, vmCfg.adsPos[2]);
+        vm._adjKey = adjKey;
       }
-      const basePos = lerp3(vmCfg.hipPos, [vm.adsAdj.x, vm.adsAdj.y, vm.adsAdj.z], ads);
+      const adsBase = [
+        vm.adsAdj.x + vmCfg.adsPos[0],
+        vm.adsAdj.y + vmCfg.adsPos[1],
+        vmCfg.adsPos[2],
+      ];
+      const basePos = lerp3(vmCfg.hipPos, adsBase, ads);
       const baseRot = lerp3(vmCfg.hipRot, vmCfg.adsRot, ads);
 
       // sway：鼠标速度驱动，弹簧回中
