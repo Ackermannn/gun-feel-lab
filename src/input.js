@@ -25,7 +25,7 @@ export class Input {
 
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === canvas;
-      if (!this.locked) { this.fireHeld = false; this.aimHeld = false; }
+      if (!this.locked) this.clearHeld();
     });
 
     window.addEventListener('mousemove', (e) => {
@@ -40,6 +40,12 @@ export class Input {
       if (e.code === 'KeyR') this.reloadEdge = true;
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+  }
+
+  /** 清空按住的瞄准/开火态：失焦、退锁、面板开合共用这一个入口 */
+  clearHeld() {
+    this.fireHeld = false;
+    this.aimHeld = false;
   }
 
   get sprintHeld() { return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'); }

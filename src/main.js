@@ -224,9 +224,17 @@ async function boot() {
   // ---------- 模块 ----------
   const input = new Input(canvas);
   const weapon = new Weapon(cfg);
-  // 窗口失焦 / 指针锁丢失强制退镜，不卡在 ADS
+  // 失焦统一入口：清掉按住的瞄准/开火并强制退镜。覆盖窗口失焦、页面隐藏、
+  // 指针锁丢失三种来源；hold/toggle 都回到 idle，恢复焦点后不自动回镜，必须重新按下。
   const forceExitAds = () => weapon.forceExitAds();
-  window.addEventListener('blur', forceExitAds);
+  const handleBlur = () => {
+    input.clearHeld();
+    forceExitAds();
+  };
+  window.addEventListener('blur', handleBlur);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) handleBlur();
+  });
 
   // ---------- 面板开合与输入挂起 ----------
   // 唯一真源：panelOpen（main 内）；input.paused 由它镜像，面板 DOM 类名也由它同步。
@@ -244,8 +252,7 @@ async function boot() {
     panelEl.classList.toggle('show', on);
     if (on) {
       // 交还光标；清掉按住的开火/瞄准并强制退镜，避免面板里点滑杆走火或卡在 ADS
-      input.fireHeld = false;
-      input.aimHeld = false;
+      input.clearHeld();
       forceExitAds();
       if (document.exitPointerLock) document.exitPointerLock();
     }
@@ -253,7 +260,7 @@ async function boot() {
   }
   window.__setPanelOpen = setPanelOpen;
   document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement) forceExitAds();
+    if (!document.pointerLockElement) handleBlur();
     refreshHint();
   });
   if (hud.panelClose) hud.panelClose.addEventListener('click', () => setPanelOpen(false));
