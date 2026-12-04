@@ -261,6 +261,11 @@ async function boot() {
     console.error('[weapon] load failed', err && err.stack || err);
   }
 
+  // 面板勾选即时回填手臂显隐；帧循环每帧仍会按 cfg 重放一次，这里消除跨帧等待期间读到旧显隐的竞态
+  window.__setArmsVisible = (on) => {
+    if (vm && vm.armsMeshes) for (const m of vm.armsMeshes) m.visible = !!on;
+  };
+
   // ---------- 姿态状态 ----------
   let yaw = 0, pitch = 0;
   const vmState = {

@@ -209,6 +209,7 @@ function writeVal(d, raw) {
   if (d.type === 'check') {
     set(cfg, d.path, !!raw);
     if (d.key === 'dbg' && window.__setDbg) window.__setDbg(!!raw);
+    if (d.key === 'arms' && window.__setArmsVisible) window.__setArmsVisible(!!raw);
     return;
   }
   if (d.type === 'select') { set(cfg, d.path, raw); return; }
