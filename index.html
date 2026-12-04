@@ -63,7 +63,7 @@
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   /* ---------- 参数面板 ---------- */
-  #panel { position: fixed; right: 16px; top: 16px; width: 268px; max-height: 82vh; overflow: auto;
+  #panel { position: fixed; right: 16px; top: 16px; width: 360px; min-width: 340px; max-height: calc(100vh - 40px); overflow-y: auto; overflow-x: hidden; box-sizing: border-box;
     background: rgba(16,22,28,.94); border: 1px solid var(--line); border-radius: 12px;
     padding: 12px 14px; font-size: 12px; display: none; z-index: 25; }
   #panel.show { display: block; }
@@ -76,16 +76,18 @@
   /* ---------- 摆位面板 ---------- */
   .tgroup { color: var(--accent); letter-spacing: .08em; font-size: 12px; margin: 12px 0 6px; display: flex; align-items: center; justify-content: space-between; }
   .tgroup-reset { width: auto; height: 20px; padding: 0 8px; font-size: 11px; }
-  .trow { margin: 8px 0; }
-  .trow-head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
-  .tlabel { flex: 0 0 64px; color: var(--dim); font-size: 12px; }
-  .tval input { width: 64px; background: #1b232c; border: 1px solid var(--line); color: var(--ink);
+  .trow { margin: 8px 0; min-width: 0; }
+  .trow-head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; min-width: 0; }
+  .tlabel { flex: 0 0 auto; color: var(--dim); font-size: 12px; }
+  .tval { flex: 0 0 auto; min-width: 64px; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .tval input { width: 100%; min-width: 64px; box-sizing: border-box; background: #1b232c; border: 1px solid var(--line); color: var(--ink);
     border-radius: 5px; padding: 3px 5px; font-size: 12px; font-variant-numeric: tabular-nums; }
-  .tdef { flex: 1; color: #5f6b78; font-size: 11px; text-align: right; }
-  .treset { background: #1b232c; border: 1px solid var(--line); color: var(--dim); border-radius: 5px;
+  .tdef { flex: 1 1 auto; min-width: 0; color: #5f6b78; font-size: 11px; text-align: right; }
+  .tsrc { flex: 0 0 auto; }
+  .treset { flex: 0 0 auto; background: #1b232c; border: 1px solid var(--line); color: var(--dim); border-radius: 5px;
     width: 22px; height: 22px; cursor: pointer; }
   .treset:hover { color: var(--ink); }
-  .trow input[type=range] { width: 100%; accent-color: var(--accent); }
+  .trow input[type=range] { width: 100%; min-width: 0; accent-color: var(--accent); }
   .trow.nondef .tlabel { color: var(--ink); }
   .tcheck { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 12px; cursor: pointer; }
   .texport { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
@@ -95,7 +97,7 @@
   .tbtns button:hover { border-color: var(--accent); }
   #exp-out { width: 100%; background: #141a21; border: 1px solid var(--line); color: var(--ink);
     border-radius: 6px; padding: 8px; font-size: 11px; font-family: ui-monospace, monospace; resize: vertical; }
-  .thint { color: #5f6b78; font-size: 11px; line-height: 1.6; margin-top: 6px; }
+  .thint { color: #5f6b78; font-size: 11px; line-height: 1.6; margin-top: 6px; overflow-wrap: anywhere; }
   .trow input:disabled, .treset:disabled { opacity: 0.38; cursor: not-allowed; }
   .tval { font-variant-numeric: tabular-nums; color: var(--ink); }
   .tval select { background: #1b232c; border: 1px solid var(--line); color: var(--ink); border-radius: 5px; padding: 3px 5px; font-size: 12px; }
