@@ -14,9 +14,15 @@ export async function loadWeaponModel(url, cfg) {
   root.updateWorldMatrix(true, true);
 
   const showArms = cfg.viewmodel.showArms === true;
-  if (!showArms) {
-    root.traverse((o) => { if (o.isSkinnedMesh) o.visible = false; });
-  }
+  // 手臂蒙皮网格单独收集；初始可见性由 cfg 决定，不在此处永久写死 false，
+  // 后续面板切换在帧循环里实时重放 visible。
+  const armsMeshes = [];
+  root.traverse((o) => {
+    if (o.isSkinnedMesh) {
+      armsMeshes.push(o);
+      o.visible = showArms;
+    }
+  });
 
   // 尺度和朝向永远只按枪身算：手臂的 bind-pose 会把包围盒撑到十几倍
   const gun = selectGun(root, false);
@@ -101,7 +107,7 @@ export async function loadWeaponModel(url, cfg) {
     muzzleSign,
   };
 
-  return { root: outer, wrap, armBones, mixer, actions, meta, aimPoint, clips };
+  return { root: outer, wrap, armBones, armsMeshes, mixer, actions, meta, aimPoint, clips };
 }
 
 /**

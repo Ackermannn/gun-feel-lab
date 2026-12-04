@@ -438,8 +438,11 @@ async function boot() {
       if (Math.abs(vm.wrap.scale.x - targetS) > 1e-5) vm.wrap.scale.setScalar(targetS);
       if (Math.abs(vmCamera.fov - vmCfg.vmFov) > 1e-3) { vmCamera.fov = vmCfg.vmFov; vmCamera.updateProjectionMatrix(); }
       vm.mixer.update(dtReal);
-      // 手臂独立微调：在动画骨架之上叠加一层枢轴变换（骨骼链不重排）
-      if (vm.armBones && vm.armBones.length) {
+      // 手臂显隐由面板/存档实时重放，不刷新、不重建材质；初始值在模型加载时已按最终生效值设置
+      const armsOn = cfg.viewmodel.showArms === true;
+      if (vm.armsMeshes) for (const m of vm.armsMeshes) m.visible = armsOn;
+      // 手臂独立微调：在动画骨架之上叠加一层枢轴变换（骨骼链不重排），仅在手臂可见时有意义
+      if (armsOn && vm.armBones && vm.armBones.length) {
         _armOffset.fromArray(cfg.viewmodel.armsOffset);
         _armEuler.set(cfg.viewmodel.armsRot[0], cfg.viewmodel.armsRot[1], cfg.viewmodel.armsRot[2]);
         _armQuat.setFromEuler(_armEuler);
@@ -553,8 +556,13 @@ async function boot() {
       speed01: +moveState.speed01.toFixed(3),
       pos: { x: +eye.x.toFixed(2), z: +eye.z.toFixed(2) },
       audio: audio.ctx ? audio.ctx.state : 'none',
+      armsMeshCount: vm && vm.armsMeshes ? vm.armsMeshes.length : 0,
+      armsVisible: !!(vm && vm.armsMeshes && vm.armsMeshes.some((m) => m.visible)),
       targets: range.status(),
     }),
+    debugArms: () => vm && vm.armsMeshes
+      ? { count: vm.armsMeshes.length, visible: vm.armsMeshes.map((m) => m.visible), names: vm.armsMeshes.map((m) => m.name) }
+      : null,
   };
 }
 
