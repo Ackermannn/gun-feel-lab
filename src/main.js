@@ -24,6 +24,9 @@ const hud = {
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerp3 = (a, b, t) => new THREE.Vector3(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
+const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+/** 按步长逼近目标，不越过 */
+const approach = (cur, target, step) => (cur < target ? Math.min(target, cur + step) : Math.max(target, cur - step));
 
 async function boot() {
   const cfg = await loadTuning('./config/');
@@ -44,6 +47,10 @@ async function boot() {
   if (q.has('arms')) cfg.viewmodel.showArms = q.get('arms') === '1';
   if (q.has('mz')) cfg.viewmodel.forceMuzzleSign = parseFloat(q.get('mz'));
   if (q.has('gunlen')) cfg.viewmodel.gunLength = parseFloat(q.get('gunlen'));
+  if (q.has('k')) cfg.viewmodel.modelScaleK = parseFloat(q.get('k'));
+  // 调试面板只在 ?dbg=1 或 #dbg 时显示
+  const showDbg = q.get('dbg') === '1' || location.hash === '#dbg';
+  if (hud.dbg && !showDbg) hud.dbg.style.display = 'none';
   const forceAds = q.get('ads') === '1';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -90,6 +97,9 @@ async function boot() {
   const camera = new THREE.PerspectiveCamera(cfg.camera.hipFov, innerWidth / innerHeight, 0.03, 120);
   const eye = new THREE.Vector3(0, cfg.range.eyeHeight, 0);
   camera.position.copy(eye);
+  // 移动状态：速度影响散布（speed01）、枪身摆动与脚步 bob
+  const mv = cfg.movement;
+  const moveState = { vx: 0, vz: 0, speed01: 0 };
 
   // ---------- viewmodel 场景（独立相机 + 后渲染） ----------
   const vmScene = new THREE.Scene();
@@ -166,7 +176,7 @@ async function boot() {
     const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     const spreadDeg = spread.deg({
       ads: weapon.isAds,
-      speed01: 0,
+      speed01: moveState.speed01,
       airborne: false,
     });
     const d = sampleCone({ x: dir.x, y: dir.y, z: dir.z }, spreadDeg, Math.random);
@@ -258,6 +268,19 @@ async function boot() {
     if (forceAds) inp.aim = true; // 调试：?ads=1 强制开镜，方便截图验收瞄具
     if (inp.aim && adsStartAt === null && metrics.adsMs === null) onAimPress();
 
+    // ---- 移动：WASD 走/Shift 冲刺，速度回落指数式，开镜时减速
+    const dir = inp.moving;
+    const maxSpeed = (inp.sprint && !weapon.isAds)
+      ? mv.sprintSpeed
+      : mv.walkSpeed * (weapon.isAds ? mv.adsSpeedK : 1);
+    const ax = mv.accel * dtReal;
+    const dc = mv.decel * dtReal;
+    moveState.vx = approach(moveState.vx, dir.x * maxSpeed, dir.x !== 0 ? ax : dc);
+    moveState.vz = approach(moveState.vz, dir.z * maxSpeed, dir.z !== 0 ? ax : dc);
+    eye.x = clamp(eye.x + moveState.vx * dtReal, mv.boundsX[0], mv.boundsX[1]);
+    eye.z = clamp(eye.z + moveState.vz * dtReal, mv.boundsZ[0], mv.boundsZ[1]);
+    moveState.speed01 = Math.min(1, Math.hypot(moveState.vx, moveState.vz) / mv.sprintSpeed);
+
     // hitstop：真实时间照常走，逻辑时间放慢
     const scale = feedback.timeScale;
     const dtLogic = dtReal * scale;
@@ -324,10 +347,9 @@ async function boot() {
       vmState.kickRotV += (-110 * vmState.kickRot - 22 * vmState.kickRotV) * dtReal;
       vmState.kickRot += vmState.kickRotV * dtReal;
 
-      // bob：移动时轻微上下
-      const moving = inp.moving.x !== 0 || inp.moving.z !== 0;
-      vmState.bobT += dtReal * (moving ? 1 : 0.2);
-      const bob = Math.sin(vmState.bobT * Math.PI * 2 * vmCfg.bobFreq) * vmCfg.bobAmp * (moving ? 1 : 0.15);
+      // bob：跟着速度走，冲刺时幅度更大、频率更高
+      vmState.bobT += dtReal * (0.2 + 1.8 * moveState.speed01);
+      const bob = Math.sin(vmState.bobT * Math.PI * 2 * vmCfg.bobFreq) * vmCfg.bobAmp * (0.12 + 1.1 * moveState.speed01);
 
       vm.root.position.set(
         basePos.x + vmState.swayX * (1 - ads * 0.7),
@@ -359,7 +381,7 @@ async function boot() {
     // ---- 世界更新
     range.update(dtReal);
     feedback.update(dtReal);
-    updateCrosshair(spread.deg({ ads: weapon.isAds, speed01: 0, airborne: false }));
+    updateCrosshair(spread.deg({ ads: weapon.isAds, speed01: moveState.speed01, airborne: false }));
 
     // ---- HUD
     hud.ammo.textContent = `${weapon.ammo} / ${cfg.mag}`;
@@ -369,7 +391,7 @@ async function boot() {
       metrics.fps = Math.round(fpsWindow.n / fpsWindow.t);
       hud.fps.textContent = `${metrics.fps} fps · ${renderer.info.render.calls} calls`;
       metrics.drawCalls = metrics.worldCalls;
-      if (hud.dbg) hud.dbg.textContent = 'cam ' + (yaw * 180 / Math.PI).toFixed(0) + '/' + (pitch * 180 / Math.PI).toFixed(0) + ' · world ' + scene.children.length + ' · targets ' + range.items.length + ' · worldCalls ' + metrics.worldCalls + ' · vmScale ' + (vm ? vm.wrap.scale.x.toFixed(3) : 'n/a') + ' · ads ' + weapon.adsProgress.toFixed(2) + (vm ? ' · ax ' + vm.meta.axisAligned + ' L ' + vm.meta.gunMeasuredLength + ' box ' + vm.meta.gunBoxSize.join('/') + ' n ' + vm.meta.meshCount + ' mz ' + vm.meta.muzzleSign : '') + (vm ? ' · scr ' + screenRect(vm, vmCamera) + ' · aim ' + aimScreen(vm, vmCamera) + ' · m ' + vm.meta.meshInfo.join(' | ') : '');
+      if (hud.dbg && showDbg) hud.dbg.textContent = 'cam ' + (yaw * 180 / Math.PI).toFixed(0) + '/' + (pitch * 180 / Math.PI).toFixed(0) + ' · world ' + scene.children.length + ' · targets ' + range.items.length + ' · worldCalls ' + metrics.worldCalls + ' · vmScale ' + (vm ? vm.wrap.scale.x.toFixed(3) : 'n/a') + ' · ads ' + weapon.adsProgress.toFixed(2) + (vm ? ' · ax ' + vm.meta.axisAligned + ' L ' + vm.meta.gunMeasuredLength + ' box ' + vm.meta.gunBoxSize.join('/') + ' n ' + vm.meta.meshCount + ' mz ' + vm.meta.muzzleSign : '') + (vm ? ' · scr ' + screenRect(vm, vmCamera) + ' · aim ' + aimScreen(vm, vmCamera) + ' · m ' + vm.meta.meshInfo.join(' | ') : '');
       fpsWindow = { t: 0, n: 0 };
     }
 
@@ -416,6 +438,36 @@ async function boot() {
     showToast._t = setTimeout(() => hud.toast.classList.remove('show'), ms);
   }
   window.__toast = showToast;
+
+  // ---------- 自动化验收接口（tools/cdp-lab.mjs 用，手测时也能跳过指针锁） ----------
+  window.__lab = {
+    view: () => ({ yawDeg: yaw / DEG, pitchDeg: pitch / DEG, x: eye.x, z: eye.z, speed01: moveState.speed01 }),
+    aimAt(id) {
+      const it = range.items.find((i) => i.spec.id === id);
+      if (!it) return null;
+      const p = it.plane.position;
+      yaw = Math.atan2(-(p.x - eye.x), -(p.z - eye.z));
+      pitch = Math.atan2(p.y - eye.y, Math.hypot(p.x - eye.x, p.z - eye.z));
+      return { yawDeg: yaw / DEG, pitchDeg: pitch / DEG };
+    },
+    fire(on) { input.fireHeld = !!on; },
+    aim(on) { input.aimHeld = !!on; },
+    key(code, on) { if (on) input.keys.add(code); else input.keys.delete(code); },
+    reset() {
+      metrics.shots = 0; metrics.hits = 0; metrics.headshots = 0;
+      metrics.ttkMs = null; metrics.adsMs = null;
+      burstStart = null; burstHits = 0;
+    },
+    metrics: () => ({
+      ...metrics,
+      state: weapon.state,
+      ammo: weapon.ammo,
+      adsProgress: +weapon.adsProgress.toFixed(3),
+      speed01: +moveState.speed01.toFixed(3),
+      pos: { x: +eye.x.toFixed(2), z: +eye.z.toFixed(2) },
+      audio: audio.ctx ? audio.ctx.state : 'none',
+    }),
+  };
 }
 
 boot().catch((e) => {

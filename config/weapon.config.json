@@ -33,6 +33,15 @@
     "shakeAmpDeg": 0.35,
     "shakeDecay": 9
   },
+  "movement": {
+    "walkSpeed": 4.2,
+    "sprintSpeed": 7.2,
+    "accel": 26,
+    "decel": 30,
+    "adsSpeedK": 0.55,
+    "boundsX": [-6, 6],
+    "boundsZ": [-27, 10]
+  },
   "viewmodel": {
     "hipPos": [0.13, -0.16, -0.80],
     "hipRot": [0.0698, 0.1745, -0.1571],
