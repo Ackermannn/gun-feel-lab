@@ -87,11 +87,13 @@ async function boot() {
   if (location.hash === '#dbg') urlKeys.add('dbg');
   // 持久化存档：URL > localStorage > config 默认；首帧渲染前套上，避免先闪默认值再跳回
   const saved = readSaved();
-  for (const d of GROUPS) {
-    if (urlKeys.has(d.key)) continue;
-    const sv = savedGet(saved, d.path);
-    if (sv === undefined) continue;
-    setPath(cfg, d.path, d.type === 'check' ? !!sv : d.deg ? sv / DEG : sv);
+  for (const g of GROUPS) {
+    for (const d of g.items) {
+      if (urlKeys.has(d.key)) continue;
+      const sv = savedGet(saved, d.path);
+      if (sv === undefined) continue;
+      setPath(cfg, d.path, d.type === 'check' ? !!sv : d.deg ? sv / DEG : sv);
+    }
   }
   // 调试面板只在 ?dbg=1 或 #dbg 时显示；状态落进 cfg 供面板读写
   const showDbg = q.get('dbg') === '1' || location.hash === '#dbg';
