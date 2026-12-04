@@ -60,6 +60,7 @@
     "bobFreq": 1.7,
     "kickBack": 0.035,
     "kickRotDeg": 2.4,
+    "adsStabilityK": 1,
     "sprintRot": [0.22, -0.55, 0.1],
     "gunLength": 0.75,
     "modelScaleK": 1.4,
