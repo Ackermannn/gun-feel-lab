@@ -25,3 +25,8 @@ metrics/shots/
 metrics/cdp-report*.json
 metrics/arms-tree.txt
 metrics/arms-verify.json
+
+# 一次性补取证脚本与跑分产物（不随仓库分发）
+tools/verify-*.mjs
+metrics/smoke-report.json
+metrics/arms-accept.json
