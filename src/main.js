@@ -21,6 +21,8 @@ const hud = {
   crosshair: document.getElementById('crosshair'),
   spreadRing: document.getElementById('spread-ring'),
   toast: document.getElementById('toast'),
+  adsStatus: document.getElementById('ads-status'),
+  adsText: document.querySelector('#ads-status .ads-text'),
 };
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -474,6 +476,12 @@ async function boot() {
     // ---- HUD
     hud.ammo.textContent = `${weapon.ammo} / ${cfg.mag}`;
     hud.state.textContent = weapon.state.toUpperCase();
+    // ADS 只读状态灯：直接绑 weapon.isAds，不可点
+    if (hud.adsStatus) {
+      const adsOn = weapon.isAds;
+      hud.adsStatus.classList.toggle('on', adsOn);
+      if (hud.adsText) hud.adsText.textContent = adsOn ? '瞄准中 ●' : '未瞄准';
+    }
     fpsWindow.n += 1; fpsWindow.t += dtReal;
     if (fpsWindow.t >= 0.5) {
       metrics.fps = Math.round(fpsWindow.n / fpsWindow.t);

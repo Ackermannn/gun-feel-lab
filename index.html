@@ -103,6 +103,10 @@
   .src-saved { color: #7fc98a; }
   .src-def { color: #5f6b78; }
   .tbtns button.armed { border-color: #ffb257; color: #ffb257; }
+  .ads-status { display: flex; align-items: center; gap: 7px; margin: 0 0 10px; color: var(--dim); font-size: 12px; user-select: none; }
+  .ads-dot { width: 8px; height: 8px; border-radius: 50%; background: #5f6b78; }
+  .ads-status.on .ads-dot { background: #7fc98a; box-shadow: 0 0 6px #7fc98a; }
+  .ads-status.on { color: var(--ink); }
 </style>
 <script type="importmap">
 {
@@ -130,6 +134,7 @@
 
 <div id="panel">
   <h2>参数面板</h2>
+  <div id="ads-status" class="ads-status"><span class="ads-dot"></span><span class="ads-text">未瞄准</span></div>
   <div id="panel-rows"></div>
   <div class="hint">滑杆 / 数字框即时生效，刷新重置；P 开合面板。底部可复制 URL 参数、复制 JSON 片段或落地 panel-export.json。</div>
 </div>

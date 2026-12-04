@@ -16,7 +16,7 @@ export const GROUPS = [
     items: [
       { label: '显示手臂', key: 'arms', path: ['viewmodel', 'showArms'], def: false, type: 'check' },
       { label: '调试行', key: 'dbg', path: ['viewmodel', 'showDbg'], def: false, type: 'check' },
-      { label: '瞄准模式', key: 'adsmode', path: ['adsMode'], type: 'select', options: ['hold', 'toggle'], def: 'hold' },
+      { label: '瞄准触发', key: 'adsmode', path: ['adsMode'], type: 'select', options: ['hold', 'toggle'], optionLabels: { hold: '按住右键瞄准', toggle: '点击切换瞄准' }, def: 'hold' },
     ],
   },
   {
@@ -215,7 +215,7 @@ function selectRow(d) {
   row.className = 'trow';
   const locked = urlLocked(d);
   const val = readVal(d);
-  const opts = d.options.map((o) => `<option value="${o}" ${o === val ? 'selected' : ''}>${o}</option>`).join('');
+  const opts = d.options.map((o) => `<option value="${o}" ${o === val ? 'selected' : ''}>${(d.optionLabels && d.optionLabels[o]) || o}</option>`).join('');
   row.innerHTML = `
     <div class="trow-head">
       <span class="tlabel">${d.label}</span>
