@@ -13,14 +13,16 @@
  * 环境变量：CDP_PORT（默认 9240）、SERVER_PORT（默认 8103）、OUT（输出目录）。
  *
  * 采证内容：
- *   A. 默认 ADS 完成态（adsProgress=1、state=ads）：照门缺口内宽/视宽 %，
- *      两立柱屏幕中点偏差（px，1280×720），补偿基准点投影位置。
- *   B. eyeRelief 从面板量程最小到最大扫一遍，缺口占比变化表，证明量程覆盖 4%–14%。
- *   C. 旧存档/旧 URL 携带 adsPos.z=-1.15 实测：目距仍由 eyeRelief 决定，未被旧 z 覆盖。
- *   D. 同机位截图：腰射一张、ADS 完成态一张（1280×720，出生原位，默认手臂显隐）。
+ *   A. 默认 ADS 完成态：照门缺口内宽/视宽 %，两立柱屏幕中点偏差（px），补偿基准点投影。
+ *   B. eyeRelief 五点扫表（0.06 / 0.09 / 0.117 / 0.16 / 0.24），每点记录 adsProgress、
+ *      帧计数与 root.z 收敛判据；缺口占比随 relief 单调，两端盖住 4%–14%。
+ *   C. 旧存档/旧 URL 携带 adsPos.z=-1.15 实测：只丢 adsPos.z，modelScaleK / adsPos.x 等保留，
+ *      目距仍由 eyeRelief 决定。
+ *   D. 同机位截图：腰射一张、ADS 完成态一张（先 1280×720，再 1920×1080 复测偏差）。
  *
  * 像素口径（全脚本唯一一套）：锚点为后照门两立柱内缘顶角（outer 系，几何扫描固定），
- * 经 vm.root.matrixWorld 投到 viewmodel 相机屏幕；u/v ∈ [0,1]，中点偏差按 1280 宽 / 720 高换算 px。
+ * 经 vm.root.matrixWorld 投到 viewmodel 相机屏幕；u/v ∈ [0,1]，中点偏差按视口宽/高换算 px。
+ * 投影前在页内手动 updateMatrixWorld(true)，不依赖软件渲染帧率是否追上。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,11 +32,9 @@ const CDP = Number(process.env.CDP_PORT || 9240);
 const PORT = Number(process.env.SERVER_PORT || 8103);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = process.env.OUT || path.join(ROOT, 'metrics', 'shots', 'eye-relief');
-const W = 1280;
-const H = 720;
 fs.mkdirSync(OUT, { recursive: true });
 
-// 后照门两立柱内缘顶角（outer/root 系；来自 tools/probe-geo 几何扫描，模型未改）
+// 后照门两立柱内缘顶角（outer/root 系；来自 tools/probe-geo 几何扫描，模型未改；本探针不改此常量）
 const ANCHORS = {
   L: { x: -0.0607, y: 0.0911, z: 0.5842 },
   R: { x: -0.0416, y: 0.0910, z: 0.5860 },
@@ -55,6 +55,12 @@ const LEGACY_SAVE = {
     },
   },
 };
+
+const SWEEP_POINTS = [0.06, 0.09, 0.117, 0.16, 0.24];
+const VIEWPORTS = [
+  { w: 1280, h: 720, tag: '720' },
+  { w: 1920, h: 1080, tag: '1080' },
+];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -104,6 +110,10 @@ async function evaluate(expression) {
   return r.result.value;
 }
 
+async function setViewport(w, h) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+}
+
 async function navigate(url) {
   await cdp.send('Page.navigate', { url });
   for (let i = 0; i < 60; i += 1) {
@@ -122,12 +132,13 @@ async function shot(name) {
   return file;
 }
 
-async function waitAdsSteady() {
+async function aimSteady() {
   await evaluate('__lab.aimAt("t10")');
   await evaluate('__lab.aim(true)');
+  let last = null;
   for (let i = 0; i < 60; i += 1) {
-    const m = await evaluate('__lab.metrics()');
-    if (m.adsProgress > 0.999) break;
+    last = await evaluate('__lab.metrics()');
+    if (last.adsProgress > 0.999) break;
     await sleep(30);
   }
   await sleep(300);
@@ -138,6 +149,7 @@ async function waitAdsSteady() {
 const PROBE = `(() => {
   const vm = window.__vm;
   const cfg = window.__tuning.viewmodel;
+  vm.root.updateMatrixWorld(true);
   const rm = vm.root.matrixWorld.elements;
   const applyM = (p) => ({
     x: rm[0]*p.x + rm[4]*p.y + rm[8]*p.z + rm[12],
@@ -181,44 +193,71 @@ const PROBE = `(() => {
   };
 })()`;
 
-await cdp.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+// 设 relief 后轮询 root.z 收敛（不依赖渲染帧率），返回稳定后的采样
+async function sampleRelief(relief) {
+  await evaluate(`__tuning.viewmodel.eyeRelief = ${relief}; 'ok'`);
+  const aimZ = await evaluate('window.__vm.aimPoint.z');
+  const expectZ = -relief - aimZ;
+  let converged = false;
+  let frames = 0;
+  let adsProgress = 0;
+  for (let i = 0; i < 40; i += 1) {
+    await sleep(50);
+    const m = await evaluate('__lab.metrics()');
+    frames = m.frames; adsProgress = m.adsProgress;
+    const rootZ = await evaluate('window.__vm.root.position.z');
+    if (adsProgress > 0.999 && Math.abs(rootZ - expectZ) < 0.002) { converged = true; break; }
+  }
+  const probe = await evaluate(PROBE);
+  return {
+    eyeRelief: relief,
+    gapWidthPctW: probe.gapWidthPctW,
+    pillarMidDxPx: probe.pillarMid.dxPx,
+    pillarMidDyPx: probe.pillarMid.dyPx,
+    aimWz: probe.aim.wz,
+    adsProgress,
+    frames,
+    converged,
+    expectRootZ: +expectZ.toFixed(4),
+    rootZ: probe.rootPos[2],
+  };
+}
 
-const report = { when: new Date().toISOString(), url: `http://127.0.0.1:${PORT}/`, viewport: { w: W, h: H } };
+const report = { when: new Date().toISOString(), viewports: VIEWPORTS };
 
-// ---- D1. 腰射截图（出生原位、默认手臂显隐） ----
+// ---- 720p：腰射截图 + 默认 ADS + 五点扫表 + ADS 截图 ----
+await setViewport(1280, 720);
 await navigate(`http://127.0.0.1:${PORT}/?v=${Date.now()}`);
 await evaluate('__lab.reset()');
 await sleep(800);
 report.hipMetrics = await evaluate('__lab.metrics()');
 report.hipShot = await shot('eye-relief-hip.png');
 
-// ---- A. 默认 ADS 完成态测量 ----
-report.adsDefault = await waitAdsSteady();
-report.default = await evaluate(PROBE);
+report.adsDefault720 = await aimSteady();
+report.default720 = await evaluate(PROBE);
 
-// ---- B. eyeRelief 量程扫表 ----
-const RELIEF_SWEEP = [0.06, 0.09, 0.117, 0.16, 0.20, 0.24];
 report.sweep = [];
-for (const relief of RELIEF_SWEEP) {
-  await evaluate(`__tuning.viewmodel.eyeRelief = ${relief}; 'ok'`);
-  await sleep(250);
-  const m = await evaluate(PROBE);
-  report.sweep.push({ eyeRelief: relief, gapWidthPctW: m.gapWidthPctW, pillarMidDxPx: m.pillarMid.dxPx, aimWz: m.aim.wz });
-}
+for (const relief of SWEEP_POINTS) report.sweep.push(await sampleRelief(relief));
 // 还原默认值
-await evaluate(`__tuning.viewmodel.eyeRelief = ${report.default.cfg.eyeRelief}; 'ok'`);
+await evaluate(`__tuning.viewmodel.eyeRelief = ${report.default720.cfg.eyeRelief}; 'ok'`);
 await sleep(200);
+report.adsShot720 = await shot('eye-relief-ads.png');
 
-// ---- D2. ADS 完成态截图（默认配置） ----
-report.adsShot = await shot('eye-relief-ads.png');
+// ---- 1080p：重载后复测默认 ADS 偏差 ----
+await setViewport(1920, 1080);
+await navigate(`http://127.0.0.1:${PORT}/?v=${Date.now()}`);
+await aimSteady();
+report.default1080 = await evaluate(PROBE);
+report.adsShot1080 = await shot('eye-relief-ads-1080.png');
 
-// ---- C. 旧存档 / 旧 URL 兼容实测 ----
-// C1. 注入带 adsPos.z=-1.15 的老存档，重载后目距必须仍由 eyeRelief 默认值决定
+// ---- 旧存档兼容实测（720p）----
+await setViewport(1280, 720);
+// C1. 注入带 adsPos.z=-1.15 的老存档，重载后目距必须仍由 eyeRelief 决定
 await evaluate(`localStorage.setItem('gunfeel.panel.v1', ${JSON.stringify(JSON.stringify(LEGACY_SAVE))}); 'ok'`);
 await navigate(`http://127.0.0.1:${PORT}/?v=${Date.now()}`);
 const legacy = {};
-legacy.cfgAfterLoad = await evaluate('(() => ({ eyeRelief: __tuning.viewmodel.eyeRelief, adsPos: [...__tuning.viewmodel.adsPos] }))');
-await waitAdsSteady();
+legacy.cfgAfterLoad = await evaluate('(() => ({ eyeRelief: __tuning.viewmodel.eyeRelief, adsPos: [...__tuning.viewmodel.adsPos], modelScaleK: __tuning.viewmodel.modelScaleK, hipPos: [...__tuning.viewmodel.hipPos] }))()');
+await aimSteady();
 legacy.measured = await evaluate(PROBE);
 report.legacySave = legacy;
 
@@ -226,32 +265,42 @@ report.legacySave = legacy;
 await evaluate(`localStorage.removeItem('gunfeel.panel.v1'); 'ok'`);
 await navigate(`http://127.0.0.1:${PORT}/?v=${Date.now()}&adsz=-1.15`);
 const legacyUrl = {};
-legacyUrl.cfgAfterLoad = await evaluate('(() => ({ eyeRelief: __tuning.viewmodel.eyeRelief, adsPos: [...__tuning.viewmodel.adsPos] }))');
-await waitAdsSteady();
+legacyUrl.cfgAfterLoad = await evaluate('(() => ({ eyeRelief: __tuning.viewmodel.eyeRelief, adsPos: [...__tuning.viewmodel.adsPos] }))()');
+await aimSteady();
 legacyUrl.measured = await evaluate(PROBE);
 report.legacyUrl = legacyUrl;
 
 // ---- 判定汇总 ----
-const def = report.default;
-const gapOk = def.gapWidthPctW >= 6 && def.gapWidthPctW <= 10;
-const midOk = def.pillarMid.distPx <= 1;
-const sweepBrackets = {
-  minRelief: report.sweep[0],
-  maxRelief: report.sweep[report.sweep.length - 1],
-  coversFourteenPct: report.sweep[0].gapWidthPctW >= 14,
-  coversFourPct: report.sweep[report.sweep.length - 1].gapWidthPctW <= 4,
-};
-// 旧 z 不覆盖目距：照门世界 z 应落在默认 relief 附近（-0.117），而不是老摆位的 -0.565
-const legacyReliefOk = Math.abs(legacy.measured.aim.wz - (-def.cfg.eyeRelief)) <= 0.02
-  && Math.abs(legacyUrl.measured.aim.wz - (-def.cfg.eyeRelief)) <= 0.02;
+const d720 = report.default720;
+const d1080 = report.default1080;
+const gapOk = d720.gapWidthPctW >= 6 && d720.gapWidthPctW <= 10;
+const mid720 = Math.hypot(d720.pillarMid.dxPx, d720.pillarMid.dyPx) <= 1;
+const mid1080 = Math.hypot(d1080.pillarMid.dxPx, d1080.pillarMid.dyPx) <= 1;
+const gaps = report.sweep.map((s) => s.gapWidthPctW);
+const monotonic = gaps.every((g, i) => i === 0 || gaps[i - 1] >= g - 1e-6);
+const bracketsFourteen = gaps[0] >= 14;
+const bracketsFour = gaps[gaps.length - 1] <= 4;
+const allConverged = report.sweep.every((s) => s.converged);
+// 旧 z 不覆盖目距：照门世界 z 落在默认 relief 附近，而不是老摆位的 -0.565
+const legacyReliefOk = Math.abs(legacy.measured.aim.wz - (-d720.cfg.eyeRelief)) <= 0.02
+  && Math.abs(legacyUrl.measured.aim.wz - (-d720.cfg.eyeRelief)) <= 0.02;
+// 只丢 adsPos.z：modelScaleK、adsPos.x 等旧值保留；adsPos[2] 回到 0
+const legacyKeepsOld = legacy.cfgAfterLoad.modelScaleK === 1.62
+  && Math.abs(legacy.cfgAfterLoad.adsPos[0] - 0.028) < 1e-6
+  && Math.abs(legacy.cfgAfterLoad.adsPos[2]) < 1e-6;
 
 report.verdict = {
-  defaultGapPct: def.gapWidthPctW,
+  defaultGapPct: d720.gapWidthPctW,
   defaultGapInTolerance6to10: gapOk,
-  pillarMidPx: def.pillarMid,
-  pillarMidWithin1px: midOk,
-  sweepBrackets,
+  pillarMid720: d720.pillarMid,
+  pillarMid1080: d1080.pillarMid,
+  pillarMidWithin1px720: mid720,
+  pillarMidWithin1px1080: mid1080,
+  sweepMonotonic: monotonic,
+  sweepAllConverged: allConverged,
+  sweepBrackets: { nearRelief: report.sweep[0], farRelief: report.sweep[report.sweep.length - 1], coversFourteenPct: bracketsFourteen, coversFourPct: bracketsFour },
   legacyZDoesNotOverrideRelief: legacyReliefOk,
+  legacyKeepsOldValues: legacyKeepsOld,
 };
 
 fs.writeFileSync(path.join(OUT, 'eye-relief-report.json'), JSON.stringify(report, null, 2));

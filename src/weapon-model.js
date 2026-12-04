@@ -208,9 +208,12 @@ function findAimPoint(meshes, wrap) {
 }
 
 /**
- * 照门缺口参考点：后带（最靠后 20%）顶点按 x 范围中点分左右两半，
- * 各取半区 y 最高的立柱顶角，返回两点中点（outer 系）。
- * 中点两侧留窄带排除缺口里的中柱；样本不足返回 null。
+ * 照门缺口参考点（outer 系）：
+ * 1) 取后带（最靠后 20%）顶点；
+ * 2) 只留顶端一档（距后带最高点 ≤3mm），排除下沿机匣、导轨侧翼与护翼；
+ * 3) 按 x 聚簇（相邻间隔 >6mm 分簇），最左 / 最右簇即两根立柱，中间簇为缺口中柱，丢弃；
+ * 4) 每簇取自身最上一档顶点的平均，作为立柱内缘顶角，返回两顶角中点。
+ * 不再用全带 x 极值中点切左右，避免机匣/拉机柄/导轨侧翼把分簇拽偏。样本不足返回 null。
  */
 function findNotchPoint(meshes) {
   const v = new THREE.Vector3();
@@ -229,19 +232,33 @@ function findNotchPoint(meshes) {
   const band = box.max.z - (box.max.z - box.min.z) * 0.2;
   const rear = pts.filter((p) => p.z >= band);
   if (rear.length < 4) return null;
-  const xs = rear.map((p) => p.x);
-  const xc = (Math.min(...xs) + Math.max(...xs)) / 2;
-  const STRIP = 0.006;
-  const left = rear.filter((p) => p.x < xc - STRIP);
-  const right = rear.filter((p) => p.x > xc + STRIP);
-  if (!left.length || !right.length) return null;
-  const topL = left.reduce((a, p) => (p.y > a.y ? p : a));
-  const topR = right.reduce((a, p) => (p.y > a.y ? p : a));
-  return new THREE.Vector3(
-    (topL.x + topR.x) / 2,
-    (topL.y + topR.y) / 2,
-    (topL.z + topR.z) / 2,
-  );
+
+  const yMax = Math.max(...rear.map((p) => p.y));
+  const top = rear.filter((p) => p.y >= yMax - 0.003);
+  if (top.length < 4) return null;
+
+  const xs = top.map((p) => p.x).sort((a, b) => a - b);
+  const clusters = [[xs[0]]];
+  for (let i = 1; i < xs.length; i += 1) {
+    if (xs[i] - xs[i - 1] > 0.006) clusters.push([]);
+    clusters[clusters.length - 1].push(xs[i]);
+  }
+  if (clusters.length < 2) return null;
+
+  const avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+  const corner = (xc) => {
+    const members = top.filter((p) => Math.abs(p.x - xc) <= 0.004);
+    const cyMax = Math.max(...members.map((p) => p.y));
+    const hi = members.filter((p) => p.y >= cyMax - 0.002);
+    return new THREE.Vector3(
+      xc,
+      hi.reduce((s, p) => s + p.y, 0) / hi.length,
+      hi.reduce((s, p) => s + p.z, 0) / hi.length,
+    );
+  };
+  const L = corner(avg(clusters[0]));
+  const R = corner(avg(clusters[clusters.length - 1]));
+  return new THREE.Vector3((L.x + R.x) / 2, (L.y + R.y) / 2, (L.z + R.z) / 2);
 }
 
 function countTris(root) {
