@@ -392,16 +392,23 @@ async function boot() {
 
   function frame(now) {
     requestAnimationFrame(frame);
-    let dtReal = Math.min(0.05, (now - last) / 1000);
+    const rawDt = (now - last) / 1000;
     last = now;
+    // dtReal 截断到 0.05s，仅用于 bob/sway/shake 等纯视觉量；
+    // dtWall 是完整墙钟间隔（上限 0.25s 防爆，避免后台切回补跑一长串），
+    // 喂下方物理累加器，卡顿帧在 while 内补跑缺失的物理步。
+    let dtReal = Math.min(0.05, rawDt);
+    const dtWall = Math.min(0.25, rawDt);
 
     const inp = input.sample(weapon.adsProgress);
     if (forceAds) inp.aim = true; // 调试：?ads=1 强制开镜，方便截图验收瞄具
     if (inp.aim && adsStartAt === null && metrics.adsMs === null) onAimPress();
 
     // ---- 移动：WASD 走/Shift 冲刺，速度回落指数式，开镜时减速
-    // 水平位移由当前相机 yaw 实时解算：前向量 (-sin yaw, 0, -cos yaw)，
+    // 水平方向由当前相机 yaw 帧级解算：前向量 (-sin yaw, 0, -cos yaw)，
     // 右向量 = 前向量 × 世界 up；pitch 不参与水平方向。斜向先归一化，避免 √2 倍速。
+    // 速度/位置积分并入下方固定步长累加器（LOGIC_DT）：卡顿帧墙钟间隔被截断到
+    // 0.05s 后超出部分不再丢弃，低帧率下每墙钟秒位移不缩水；dtReal 仅留给纯视觉量。
     const dir = inp.moving;
     const fwd = -dir.z;            // W=+1，S=-1
     const strafe = dir.x;          // D=+1，A=-1
@@ -411,25 +418,31 @@ async function boot() {
     const wLen = Math.hypot(worldX, worldZ);
     const hasMove = wLen > 1e-6;
     if (hasMove) { worldX /= wLen; worldZ /= wLen; }
-    const maxSpeed = (inp.sprint && !weapon.isAds)
-      ? mv.sprintSpeed
-      : mv.walkSpeed * (weapon.isAds ? mv.adsSpeedK : 1);
-    const ax = mv.accel * dtReal;
-    const dc = mv.decel * dtReal;
-    moveState.vx = approach(moveState.vx, hasMove ? worldX * maxSpeed : 0, hasMove ? ax : dc);
-    moveState.vz = approach(moveState.vz, hasMove ? worldZ * maxSpeed : 0, hasMove ? ax : dc);
-    eye.x = clamp(eye.x + moveState.vx * dtReal, mv.boundsX[0], mv.boundsX[1]);
-    eye.z = clamp(eye.z + moveState.vz * dtReal, mv.boundsZ[0], mv.boundsZ[1]);
-    moveState.speed01 = Math.min(1, Math.hypot(moveState.vx, moveState.vz) / mv.sprintSpeed);
+    // 目标速度按当前开镜状态实时取（在每个物理步内读取，贴合状态机节奏）
+    const moveTarget = () => {
+      const maxSpeed = (inp.sprint && !weapon.isAds)
+        ? mv.sprintSpeed
+        : mv.walkSpeed * (weapon.isAds ? mv.adsSpeedK : 1);
+      return { tx: hasMove ? worldX * maxSpeed : 0, tz: hasMove ? worldZ * maxSpeed : 0 };
+    };
 
     // hitstop：真实时间照常走，逻辑时间放慢
     const scale = feedback.timeScale;
-    const dtLogic = dtReal * scale;
+    const dtLogic = dtWall * scale;
     acc += dtLogic;
     while (acc >= LOGIC_DT) {
       handleEvents(weapon.update(LOGIC_DT * 1000, inp), LOGIC_DT * 1000);
       recoil.update(LOGIC_DT);
       spread.update(LOGIC_DT);
+      // 物理步：按固定步长逼近目标速度并积分位置；clamp 留在积分之后，贴边不穿墙
+      const { tx, tz } = moveTarget();
+      const ax = mv.accel * LOGIC_DT;
+      const dc = mv.decel * LOGIC_DT;
+      moveState.vx = approach(moveState.vx, tx, hasMove ? ax : dc);
+      moveState.vz = approach(moveState.vz, tz, hasMove ? ax : dc);
+      eye.x = clamp(eye.x + moveState.vx * LOGIC_DT, mv.boundsX[0], mv.boundsX[1]);
+      eye.z = clamp(eye.z + moveState.vz * LOGIC_DT, mv.boundsZ[0], mv.boundsZ[1]);
+      moveState.speed01 = Math.min(1, Math.hypot(moveState.vx, moveState.vz) / mv.sprintSpeed);
       acc -= LOGIC_DT;
       simTime += LOGIC_DT;
       if (!inp.fire) burstStart = null;
