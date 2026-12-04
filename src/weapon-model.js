@@ -71,11 +71,7 @@ export async function loadWeaponModel(url, cfg) {
     }
   });
 
-  // 5) 找"后照门/准星"的参考点：枪身最靠后 20% 那一段里最高的那个顶点
-  outer.updateMatrixWorld(true);
-  const aimPoint = findAimPoint(gun.meshes, wrap);
-
-  // 6) 动画
+  // 5) 动画
   const mixer = new THREE.AnimationMixer(root);
   const clips = {};
   for (const clip of gltf.animations) clips[clip.name] = clip;
@@ -88,6 +84,21 @@ export async function loadWeaponModel(url, cfg) {
     a.loop = key === 'idle' || key === 'run' ? THREE.LoopRepeat : THREE.LoopOnce;
     actions[key] = a;
   }
+
+  // 5.5) 以后续稳态实际播放的 Idle 姿态采样后照门参考点。
+  // gltf 静止骨架姿态与 Idle 片段里 weapon / weapon.001 骨骼的常驻姿态并不一致
+  // （片段首帧即一套偏移姿态，首尾帧基本重合，不是来回摆动）；若按加载瞬间的
+  // 静止骨架采样，开镜时 -aim.x / -aim.y 的补偿会对到画面上并不存在的点，
+  // 瞄具随之偏出屏幕中心、枪身被顶到近前。这里先把 Idle 姿态烘焙到骨骼上再取点。
+  const idleAction = actions.idle;
+  if (idleAction) {
+    idleAction.play();
+    idleAction.setEffectiveWeight(1);
+    idleAction.time = 0;
+    mixer.update(0);
+  }
+  outer.updateMatrixWorld(true);
+  const aimPoint = findAimPoint(gun.meshes, wrap);
 
   const meta = {
     triangles: countTris(wrap),
