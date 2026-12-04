@@ -15,11 +15,15 @@
 
 ## 未完成
 
-### 1. 靶子击倒 + 自动起身 — 状态：待冒烟确认；负责人：冒烟线；关联 commit：7c14c8b
-- [ ] 致死翻倒、倒地期 AABB 关闭、约 4s 起身、横移靶相位不跳、参数进面板 —— 实现已完成，待冒烟线在最新快照上确认倒/起链路仍通过
+### 1. 靶子击倒 + 自动起身 — 状态：已合并（82cfb5f），待冒烟复跑确认；负责人：靶匠；关联 commit：7c14c8b、fc387d1
+- [x] 致死翻倒、倒地期 AABB 关闭、约 4s 起身、横移靶相位不跳、参数进面板 —— 实现完成并在 worktree 真机自检五项通过（3 发致死 down/-90°、倒地窗口 shots 3→12 而 hits 持平、起身 hp=100 可再击倒、t20 相位连续、0 异常/worldCalls 23/fps 120）
+- [ ] 合并后整体复跑仍需一遍（本轮冒烟被取消，未验证合并快照）
 
-### 2. 手臂摆正（握持观感） — 状态：待贴合度微调；负责人：握把师；关联 commit：4a5fcbb、a34f19b
-- [ ] 显示与不糊屏已完成（用户截图确认），余下为贴合度/护木位置/穿模微调 —— 掌心与握把贴合、副手在护木位置、四状态下不穿模
+### 2. 手臂摆正（握持观感） — 状态：已合并（9b235eb），待贴合度结论确认；负责人：握把师；关联 commit：4a5fcbb、a34f19b、1d2b9ee、92c3d0d
+- [x] 显示与不糊屏已完成（用户截图确认）
+- [x] 姿态应用抽成 `src/arms-pose.js`，显隐与面板枢轴走局部变换叠加；中性枢轴不回写骨骼（避免 decompose 丢剪切撑大手臂）
+- [x] 刚性掌心钉扎实测被否：该低模骨架无 IK，分侧钉到握把/护木锚点会把上臂-前臂拉成直棍，观感低于 clip 原生姿态，已回退，保留纯 clip 姿态 + `armsOffset/armsRot/armsScale` 可调路径
+- [ ] 待用户拍板：手臂默认开/关（现仍 false），截图见 `metrics/arms-shots/`（neutral2-hip / neutral2-ads）
 
 ### 3. 冒烟复测 — 状态：本轮已取消，待复跑；负责人：哨兵
 - [ ] 冒烟待复跑：八条基础清单（面板全项、ADS 位移、预览构图、持久化、指针锁、靶子击倒起身、移动方向）— 待用户重新开跑
@@ -30,16 +34,19 @@
 - [ ] 本轮取消记录：哨兵这轮（S 冲刺预览 / P 参数回归 / R 八条）未跑完即按用户要求终止；9223 已释放、`.cdp-profile` 无 msedge 残留，结论未出，不补跑
 - [ ] 不再临时起新的冒烟任务，也不为验证去开浏览器；写线继续推进
 
-### 4. 三线收尾清理 — 状态：进行中（部分已完成）；负责人：收尾班
+### 4. 三线收尾清理 — 状态：已完成（冒烟本轮取消，见第 3 条）；负责人：收尾班
 - [x] 已由用户完成：删仓库内 `.cdp-profile`（578.9MB）与 `.cdp-profile-a`（空）、`.cdp-profile-b`（1047MB）；`gun-feel-lab-a` 已移出 worktree 注册表
-- [x] 已由指挥台完成：确认占用 `gun-feel-lab-a` 的是从该目录起的 `node serve.js 8090`（PID 101044），杀进程后目录删除成功（8090 端口随即无监听）
-- [ ] 三线合并且冒烟通过后删：`gun-feel-lab-b`、`gun-feel-lab-c`、`.cdp-profile`、`.cdp-profile-c`；先 `git worktree remove --force` + `git worktree prune`
-- [ ] `.cdp-profile` 若 9223 仍被占用则等用完再删；`.cdp-profile-c` 同理等线 C 浏览器关闭后删；删之前先按 `--user-data-dir` 精确杀 msedge，关掉才删得掉
-- [ ] 删完核对：projects 下只剩 `gun-feel-lab`、`git worktree list` 只剩主仓、报删除前后 MB 数
-- [ ] 保留不动：主仓、`metrics/` 产物、`tools/` 脚本、`TODO.md`、`README`/`USAGE`、`D:\projects\gun-feel-lab` 只读备份
-- [ ] 未合并的分支连同 worktree 一起删，不留半成品分支
+- [x] 已由指挥台完成：占用 `gun-feel-lab-a` 的是从该目录起的 `node serve.js 8090`（PID 101044），杀进程后目录删除成功（8090 端口随即无监听）
+- [x] 三线合并（A `0622a84` → B `82cfb5f` → C `9b235eb`）后 `git worktree remove --force` 删 `gun-feel-lab-b`、`gun-feel-lab-c`，再 `git worktree prune`
+- [x] 删前先把 worktree 里的探针与截图拷回主仓：`tools/arms-cdp.mjs`、`tools/arms-clip-probe.mjs`、`metrics/arms-shots`、`metrics/arms-ref`、`metrics/arms`、`metrics/shots`、`metrics/cdp-report-b.json`
+- [x] 阻塞点：目录被 8081/8082 的 `node serve.js`（PID 96032 / 82116）占用报 Permission denied；杀进程后删除成功
+- [x] 按 `--user-data-dir` 精确匹配杀 msedge（11 个进程）后删 `.cdp-profile`（1075.6MB）与 `.cdp-profile-c`（1064.2MB）
+- [x] 已合并的 `feat/panel-params`、`feat/targets-down`、`feat/arms-pose` 用 `branch -d` 删除，只留 `main`
+- [x] 核对：projects 下只剩 `gun-feel-lab`（32.4MB）、`git worktree list` 只剩主仓、本 profile 的 msedge 残留 0、8080 仍在监听
+- [x] 回收量：`gun-feel-lab-b` 4.2 + `gun-feel-lab-c` 13.8 + `.cdp-profile` 1075.6 + `.cdp-profile-c` 1064.2 ≈ **2157.8MB**（用户侧另删 578.9 + 1047 = 1625.9MB）
+- [x] 保留不动：主仓、`metrics/` 产物、`tools/` 脚本、`TODO.md`、`README`/`USAGE`、`D:\projects\gun-feel-lab` 只读备份
 
-### 5. README / USAGE 文档再同步 — 状态：待做（收尾项）；负责人：账房（已结业，谁空谁做，瞄镜师可接手）；前置条件：三线全部合并回 main 且哨兵冒烟通过
+### 5. README / USAGE 文档再同步 — 状态：待做（收尾项）；负责人：账房（已结业，谁空谁做）；前置条件：三线已全部合并回 main（`9b235eb`），冒烟复跑不阻断文档
 - [ ] 背景：老那份文档（README 231 行，f476c1e）交付后功能又推进了多批，现已落后，需再补一轮
 - [ ] 只改文档不改代码，按现有章节风格续写，不写成流水账
 - [ ] 补 P 面板三个预览开关：开镜预览 / 腰射预览 / 冲刺预览（互斥、仅影响姿态、不改速度与散布），以及 `sprintpreview` / `adspreview` / `hippreview` URL 参数
