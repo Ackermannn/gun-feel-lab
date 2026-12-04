@@ -76,6 +76,10 @@ export class Range {
           emissive: new THREE.Color(0x000000),
           // 双面：翻倒后牌面朝下也不会穿帮成背面镂空
           side: THREE.DoubleSide,
+          // P3-10：多边形深度偏置，把牌面往相机方向压，落地时不与地面共面抢深度
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
         }),
       );
       plane.position.set(0, cfg.range.eyeHeight + 0.12 - spec.h / 2, 0);
