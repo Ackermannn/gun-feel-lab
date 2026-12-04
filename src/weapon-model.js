@@ -189,8 +189,7 @@ function findAimPoint(meshes, wrap) {
   for (const o of meshes) {
     const attr = o.geometry.getAttribute('position');
     if (!attr) continue;
-    const step = Math.max(1, Math.floor(attr.count / 600));
-    for (let i = 0; i < attr.count; i += step) {
+    for (let i = 0; i < attr.count; i += 1) {
       v.fromBufferAttribute(attr, i).applyMatrix4(o.matrixWorld);
       pts.push(v.clone());
       box.expandByPoint(v);
@@ -202,9 +201,9 @@ function findAimPoint(meshes, wrap) {
   const rear = pts.filter((p) => p.z >= band);
   let best = rear[0] || pts[0];
   for (const p of rear) if (p.y > best.y) best = p;
-  const center = box.getCenter(new THREE.Vector3());
-  // 后照门通常在枪身中线附近，X 直接取中线，避免被侧面小件带偏
-  return new THREE.Vector3(center.x, best.y, best.z);
+  // 直接取该最高顶点自身的 X：本模型后照门偏在枪身中线一侧，
+  // 此前套整枪包围盒中线会把瞄具顶偏到画面左边。
+  return new THREE.Vector3(best.x, best.y, best.z);
 }
 
 function countTris(root) {
