@@ -617,7 +617,18 @@ async function boot() {
       hud.adsStatus.classList.toggle('on', adsOn);
       if (hud.adsText) hud.adsText.textContent = adsOn ? '瞄准中 ●' : '未瞄准';
     }
-    fpsWindow.n += 1; fpsWindow.t += dtReal;
+    // ---- 帧率统计：窗口累加真实墙钟间隔（未夹紧的 rawDt）。
+    // 旧实现累加 dtReal（被截到 0.05s），低帧率下分母被压小、fps 被抬高数倍；
+    // dtReal 仍只用于 bob/sway/shake/fov 等视觉量，此处不引用。
+    // 长卡顿（单帧 rawDt > 0.5s）或页面隐藏时先清空旧采样，避免把卡顿前后的
+    // 帧混在同一段窗口里；当前帧计入清空后的新窗口，低帧率下 HUD 仍能出读数。
+    if (document.hidden) {
+      fpsWindow = { t: 0, n: 0 };
+    } else if (rawDt > 0) {
+      if (rawDt > 0.5) fpsWindow = { t: 0, n: 0 };
+      fpsWindow.n += 1;
+      fpsWindow.t += rawDt;
+    }
     if (fpsWindow.t >= 0.5) {
       metrics.fps = Math.round(fpsWindow.n / fpsWindow.t);
       hud.fps.textContent = `${metrics.fps} fps · ${renderer.info.render.calls} calls`;
