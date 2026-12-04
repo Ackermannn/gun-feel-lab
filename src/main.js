@@ -8,6 +8,7 @@ import { Feedback } from './feedback.js';
 import { GunAudio } from './audio.js';
 import { Range } from './targets.js';
 import { loadWeaponModel } from './weapon-model.js';
+import { applyArmsPose } from './arms-pose.js';
 import { GROUPS, readSaved, savedGet } from './panel.js';
 
 const LOGIC_DT = 1 / 120;
@@ -34,12 +35,6 @@ const setPath = (obj, path, v) => {
   const parent = path.slice(0, -1).reduce((o, k) => o[k], obj);
   parent[path[path.length - 1]] = v;
 };
-// 手臂枢轴临时对象（帧循环复用，避免每帧分配）
-const _armOffset = new THREE.Vector3();
-const _armQuat = new THREE.Quaternion();
-const _armScale = new THREE.Vector3();
-const _armPivot = new THREE.Matrix4();
-const _armEuler = new THREE.Euler();
 /** 按步长逼近目标，不越过 */
 const approach = (cur, target, step) => (cur < target ? Math.min(target, cur + step) : Math.max(target, cur - step));
 
@@ -524,18 +519,8 @@ async function boot() {
       if (Math.abs(vm.wrap.scale.x - targetS) > 1e-5) vm.wrap.scale.setScalar(targetS);
       if (Math.abs(vmCamera.fov - vmCfg.vmFov) > 1e-3) { vmCamera.fov = vmCfg.vmFov; vmCamera.updateProjectionMatrix(); }
       vm.mixer.update(dtReal);
-      // 手臂显隐由面板/存档实时重放，不刷新、不重建材质；初始值在模型加载时已按最终生效值设置
-      const armsOn = cfg.viewmodel.showArms === true;
-      if (vm.armsMeshes) for (const m of vm.armsMeshes) m.visible = armsOn;
-      // 手臂独立微调：在动画骨架之上叠加一层枢轴变换（骨骼链不重排），仅在手臂可见时有意义
-      if (armsOn && vm.armBones && vm.armBones.length) {
-        _armOffset.fromArray(cfg.viewmodel.armsOffset);
-        _armEuler.set(cfg.viewmodel.armsRot[0], cfg.viewmodel.armsRot[1], cfg.viewmodel.armsRot[2]);
-        _armQuat.setFromEuler(_armEuler);
-        _armScale.setScalar(cfg.viewmodel.armsScale);
-        _armPivot.compose(_armOffset, _armQuat, _armScale);
-        for (const b of vm.armBones) b.matrixWorld.premultiply(_armPivot);
-      }
+      // 手臂显隐 + 面板枢轴微调：可见性实时重放，armsOffset/Rot/Scale 最外层叠加
+      applyArmsPose(vm, cfg, weapon.state);
     }
 
     // ---- IDE 动画权重：跑步/静止
