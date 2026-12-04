@@ -27,7 +27,7 @@ node serve.js          # http://127.0.0.1:8080/，必须走 http
 - 滑杆与数字框双向同步；每个控件旁显示当前值/默认值与来源标记（`URL` / `已保存` / `默认`），↺ 回默认；改动实时生效，不刷新页面。
 - 优先级：**URL 查询参数 > localStorage 存档 > config 默认值**；URL 显式带过的参数，面板控件置灰，只如实反映生效值。
 - 姿态预览：开镜 / 腰射 / 冲刺三个开关互斥，只改 viewmodel 构图与姿态呈现，不改移动速度、开火散布、bob 幅度与后坐；同时带多个时优先级 开镜 > 冲刺 > 腰射。
-- 手臂：`?arms=1` 显示蒙皮网格（默认关）；姿态走 clip 原生，只叠加 `armsOffset / armsScale / armsRot` 微调。骨架未做 IK，刚性掌心钉扎已实测否决（会把上臂-前臂拉直），贴合度仍在精修，不要当作已贴合握把。
+- 手臂：`?showArms=1`（别名 `?arms=1`）显示蒙皮网格（默认关）；姿态走 clip 原生，只叠加 `armsOffset / armsScale / armsRot` 微调。骨架未做 IK，刚性掌心钉扎已实测否决（会把上臂-前臂拉直），贴合度仍在精修，不要当作已贴合握把。
 - 持久化：全部面板参数（含开关、瞄准模式）存 localStorage，key `gunfeel.panel.v1`；改动节流约 200ms 写入，刷新在首帧渲染前读回。localStorage 换账号/浏览器/机器会失效；满意后用「导出 JSON」写回 `config/weapon.config.json` 作为共享默认。
 - 「恢复默认」需二次确认（点一次变「再点一次确认」，3 秒内不点自动取消）；确认后清存档回 config 默认，URL 仍压过存档。
 - 导出：复制 URL 参数 / 复制 JSON 片段 / 落地 `panel-export.json`（浏览器下载目录）；最近一次导出在 `window.__lastPanelExport = { url, json }`。
@@ -45,7 +45,7 @@ node serve.js          # http://127.0.0.1:8080/，必须走 http
 | `?ax/ay/az=` | `viewmodel.armsOffset[0..2]` | 米 |
 | `?as=` | `viewmodel.armsScale` | 系数 |
 | `?ap/ayaw/ar=` | `viewmodel.armsRot[0..2]` | 度（内部存弧度） |
-| `?arms=1` | `viewmodel.showArms` | 开关（默认关） |
+| `?showArms=1`（别名 `?arms=1`） | `viewmodel.showArms` | 开关（默认关） |
 | `?dbg=1` / `#dbg` | `viewmodel.showDbg` | 开关 |
 | `?adsmode=hold|toggle` | `adsMode` | 下拉（默认 hold） |
 | `?adsPreview=1` | `adsPreview` | 开关（开镜预览，与另两个预览互斥） |

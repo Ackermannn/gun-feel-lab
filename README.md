@@ -99,7 +99,7 @@ URL 覆盖（参数名与面板一致）：`?thp=`、`?tfall=`、`?tdown=`、`?t
 - 滑杆拖动与数字输入框**双向同步**；每行显示当前值与默认值，非默认值高亮；↺ 单行回默认。
 - 改动实时回填 `cfg`，不刷新页面、不重建几何材质。
 - 覆盖参数：枪身缩放 K、viewmodel FOV、腰射/开镜位置 xyz、腰射/开镜旋转 p/y/r（度）、手臂偏移 xyz、手臂缩放、手臂旋转 p/y/r（度）、相机腰射/开镜 FOV、开镜过渡时长、位置/旋转 sway 增益与上限、呼吸幅度/频率、开镜稳定系数、后坐位移/旋转、冲刺姿态 p/y/r（度）、枪身长度，以及上表全部靶击倒参数；开关：「显示手臂」（`showArms`）、「调试行」（`showDbg`）、瞄准触发模式与三个姿态预览。
-- **来源标记**：每个控件旁标 `URL` / `已保存` / `默认`，表示当前值来自哪一层。优先级固定为 **URL 查询参数 > localStorage 存档 > config 默认值**；URL 显式带过的参数控件置灰，只如实反映生效值。开关在 URL 串里按 `arms=1` / `dbg=1` 出现，下拉按 `adsmode=toggle` 出现，JSON 片段里按 config 字段出现。
+- **来源标记**：每个控件旁标 `URL` / `已保存` / `默认`，表示当前值来自哪一层。优先级固定为 **URL 查询参数 > localStorage 存档 > config 默认值**；URL 显式带过的参数控件置灰，只如实反映生效值。开关在 URL 串里按 `showArms=1`（旧别名 `arms=1`）/ `dbg=1` 出现，下拉按 `adsmode=toggle` 出现，JSON 片段里按 config 字段出现。
 - **持久化**：全部面板参数（含开关、瞄准模式、姿态预览）存入 localStorage，key 为 `gunfeel.panel.v1`（版本信封 `{ v:1, data:{...} }`，旧版结构与脏数据一律丢弃清档）；改动节流约 200ms 写入，刷新后在首帧渲染前读回应用，不会先闪一帧默认值再跳回。localStorage 是本机存储，**换账号 / 换浏览器 / 换机器会失效**；参数调到满意后，推荐用「导出 JSON」写回 `config/weapon.config.json` 作为团队共享的稳定默认，localStorage 只作本机临时微调。
 - **恢复默认**：与导出按钮并列，需二次确认——点一次变为「再点一次确认」，3 秒内不点自动取消；确认后清空 localStorage 回到 config 默认。若 URL 仍带着参数，URL 层继续压过存档与默认，生效结果以 URL 为准。
 - **导出**：复制 URL 查询串、复制可写回 config 的 JSON 片段、落地 `panel-export.json`（Blob 下载到浏览器下载目录；浏览器沙箱不能直接写仓库 `metrics/`）。URL 只带非默认值；JSON 含 `viewmodel` 段、`range.down` 段与 `adsMode`，旋转在 JSON 内为弧度。最近一次导出暂存在 `window.__lastPanelExport = { url, json }` 供脚本读取。
@@ -306,7 +306,7 @@ node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15
 | `?hipx/hipy/hipz=`、`?adsx/adsy/adsz=` | 覆盖腰射/开镜位置分量 | `main.js` |
 | `?hipP/hipYaw/hipR=` | 覆盖腰射角度（单位：度） | `main.js` |
 | `?adsP/adsYaw/adsR=` | 覆盖开镜旋转 p/y/r（单位：度） | `main.js` / `panel.js` |
-| `?arms=1` | 临时显示手臂蒙皮网格（`viewmodel.showArms`，默认关） | `main.js` |
+| `?showArms=1`（别名 `?arms=1`） | 临时显示手臂蒙皮网格（`viewmodel.showArms`，默认关） | `main.js` / `panel.js` |
 | `?adsmode=hold|toggle` | 瞄准触发模式（默认 hold） | `main.js` / `panel.js` |
 | `?adsPreview=1` | 强制开镜姿态预览（与腰射/冲刺预览互斥，仅影响呈现） | `main.js` / `panel.js` |
 | `?hipPreview=1` | 强制腰射姿态预览 | `main.js` / `panel.js` |
@@ -346,7 +346,7 @@ node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15
 ## 已知限制
 
 - **走位无碰撞**：人物可以穿过靶子和场景物体，只有 `boundsX / boundsZ` 边界钳制，没有物理碰撞体。
-- **手臂贴合度仍在精修**：`viewmodel.showArms` 默认 `false`，`?arms=1` 时两条手臂蒙皮网格可见、不糊屏。姿态完全走 glb 原生 clip，面板只在最外层叠加 `armsOffset / armsScale / armsRot`（`?ax/ay/az/as/ap/ayaw/ar=`）微调；骨架链不做重排（重排会破坏蒙皮绑定）。该低模骨架未做反向运动学（IK），实测把掌心刚性钉到握把/护木锚点会把上臂-前臂拉直，观感反而更差，故未内置锚点钉扎；当前状态不应视为「已贴合握把」。换弹/冲刺姿态同样由 clip 驱动。
+- **手臂贴合度仍在精修**：`viewmodel.showArms` 默认 `false`，`?showArms=1`（别名 `?arms=1`）时两条手臂蒙皮网格可见、不糊屏。姿态完全走 glb 原生 clip，面板只在最外层叠加 `armsOffset / armsScale / armsRot`（`?ax/ay/az/as/ap/ayaw/ar=`）微调；骨架链不做重排（重排会破坏蒙皮绑定）。该低模骨架未做反向运动学（IK），实测把掌心刚性钉到握把/护木锚点会把上臂-前臂拉直，观感反而更差，故未内置锚点钉扎；当前状态不应视为「已贴合握把」。换弹/冲刺姿态同样由 clip 驱动。
 - **命中判定是 AABB**：射线打盒子包围体，不是精确网格；够用，但打靶纸边缘会有一点误差。
 - 云上验证只覆盖逻辑层：沙箱浏览器起不来 WebGL（`--disable-gpu`），画面和帧率必须在本地有独显的机器上测。
 - 暂无阴影、无后处理、无子弹下坠（靶场都在 30m 内，弹道近似直线）。
