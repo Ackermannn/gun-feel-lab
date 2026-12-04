@@ -1,0 +1,161 @@
+{
+  "when": "2026-12-04T11:17:13.412Z",
+  "url": "http://127.0.0.1:8102/",
+  "viewport": {
+    "w": 1280,
+    "h": 720
+  },
+  "camera": "出生原位（pos x=0, z=0）",
+  "arms": "showArms 默认值（未带手臂 URL 参数）",
+  "shots": [
+    "/home/user/Doubao/chats/38458409619465474/gun-feel-lab-cto-evidence/final-main-12cb1cd/shots/final-hip.png",
+    "/home/user/Doubao/chats/38458409619465474/gun-feel-lab-cto-evidence/final-main-12cb1cd/shots/final-ads.png"
+  ],
+  "hipMetrics": {
+    "adsMs": null,
+    "ttkMs": null,
+    "shots": 0,
+    "hits": 0,
+    "headshots": 0,
+    "frames": 3,
+    "fps": 0,
+    "drawCalls": 0,
+    "worldCalls": 23,
+    "state": "idle",
+    "ammo": 30,
+    "adsProgress": 0,
+    "speed01": 0,
+    "pos": {
+      "x": 0,
+      "z": 0
+    },
+    "audio": "running",
+    "armsMeshCount": 2,
+    "armsVisible": false,
+    "targets": [
+      {
+        "id": "t5",
+        "hp": 100,
+        "state": "up",
+        "angle": 0,
+        "x": 0,
+        "z": -5
+      },
+      {
+        "id": "t10",
+        "hp": 100,
+        "state": "up",
+        "angle": 0,
+        "x": -1.2,
+        "z": -10
+      },
+      {
+        "id": "t15",
+        "hp": 100,
+        "state": "up",
+        "angle": 0,
+        "x": 1.2,
+        "z": -15
+      },
+      {
+        "id": "t20",
+        "hp": 100,
+        "state": "up",
+        "angle": 0,
+        "x": 0.561,
+        "z": -20
+      },
+      {
+        "id": "t25",
+        "hp": 100,
+        "state": "up",
+        "angle": 0,
+        "x": 0,
+        "z": -25
+      }
+    ]
+  },
+  "aimAt": {
+    "yawDeg": 6.84277341263094,
+    "pitchDeg": -1.8766211787874445
+  },
+  "adsMetrics": {
+    "adsMs": 0,
+    "ttkMs": null,
+    "shots": 0,
+    "hits": 0,
+    "headshots": 0,
+    "frames": 11,
+    "fps": 1,
+    "drawCalls": 23,
+    "worldCalls": 23,
+    "state": "ads",
+    "ammo": 30,
+    "adsProgress": 1,
+    "speed01": 0,
+    "pos": {
+      "x": 0,
+      "z": 0
+    },
+    "audio": "running",
+    "armsMeshCount": 2,
+    "armsVisible": false,
+    "targets": [
+      {
+        "id": "t5",
+        "hp": 100,
+        "state": "up",
+        "angle": 0,
+        "x": 0,
+        "z": -5
+      },
+      {
+        "id": "t10",
+        "hp": 100,
+        "state": "up",
+        "angle": 0,
+        "x": -1.2,
+        "z": -10
+      },
+      {
+        "id": "t15",
+        "hp": 100,
+        "state": "up",
+        "angle": 0,
+        "x": 1.2,
+        "z": -15
+      },
+      {
+        "id": "t20",
+        "hp": 100,
+        "state": "up",
+        "angle": 0,
+        "x": 2.36,
+        "z": -20
+      },
+      {
+        "id": "t25",
+        "hp": 100,
+        "state": "up",
+        "angle": 0,
+        "x": 0,
+        "z": -25
+      }
+    ]
+  },
+  "crosshairState": {
+    "crosshair": {
+      "inlineOpacity": "0",
+      "computedOpacity": "0",
+      "display": "block",
+      "visibility": "visible"
+    },
+    "spreadRing": {
+      "inlineOpacity": "0",
+      "computedOpacity": "0",
+      "display": "block",
+      "visibility": "visible"
+    }
+  },
+  "console": []
+}
