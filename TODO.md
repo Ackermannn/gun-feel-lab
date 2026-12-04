@@ -21,15 +21,23 @@
 ### 2. 手臂摆正（握持观感） — 状态：待贴合度微调；负责人：握把师；关联 commit：4a5fcbb、a34f19b
 - [ ] 显示与不糊屏已完成（用户截图确认），余下为贴合度/护木位置/穿模微调 —— 掌心与握把贴合、副手在护木位置、四状态下不穿模
 
-### 3. 冒烟复测 — 状态：待做；负责人：哨兵
-- [ ] 八条基础清单 + `adsx`/`adsy` 真有位移 + 开镜预览构图 + 持久化刷新读回 + P 面板释放指针锁
+### 3. 冒烟复测 — 状态：本轮已取消，待复跑；负责人：哨兵
+- [ ] 冒烟待复跑：八条基础清单（面板全项、ADS 位移、预览构图、持久化、指针锁、靶子击倒起身、移动方向）— 待用户重新开跑
 - [ ] 测试浏览器一律**无头**起，不弹可见窗口：`msedge.exe --headless=new --remote-debugging-port=9223 --user-data-dir=C:\Users\Administrator\projects\.cdp-profile --disable-gpu --window-size=1280,720`；`--headless=new` 不稳则退最小化/离屏窗口，但必须跑完即关；中途掉线重启同样无头
 - [ ] 每轮收尾固定动作：取到结论并写入报告后，立刻按命令行 `--user-data-dir` 精确匹配杀掉该端口 msedge 进程树（别误杀其它 msedge），再确认 9223/9224/9225 不再监听；杀不掉（占用/句柄）说明原因并重试一次
 - [ ] 不许残留：跑完 `Get-Process msedge` 里不得留下本 profile 的进程；结论里带「已关闭浏览器 + 端口已释放」
 - [ ] 8080 的 `node serve.js` **不许关**（用户还要连着用），只关测试浏览器
+- [ ] 本轮取消记录：哨兵这轮（S 冲刺预览 / P 参数回归 / R 八条）未跑完即按用户要求终止；9223 已释放、`.cdp-profile` 无 msedge 残留，结论未出，不补跑
+- [ ] 不再临时起新的冒烟任务，也不为验证去开浏览器；写线继续推进
 
-### 4. 三线收尾清理 — 状态：待做；负责人：收尾班
-- [ ] 三线合并且冒烟通过后 `git worktree remove --force` 掉 gun-feel-lab-a/-b/-c、`git worktree prune`、关 9223/9224/9225 后删 `.cdp-profile-a/-b/-c` 与主仓 `.cdp-profile`，核对 projects 下只剩 gun-feel-lab，报前后磁盘 MB
+### 4. 三线收尾清理 — 状态：进行中（部分已完成）；负责人：收尾班
+- [x] 已由用户完成：删仓库内 `.cdp-profile`（578.9MB）与 `.cdp-profile-a`（空）、`.cdp-profile-b`（1047MB）；`gun-feel-lab-a` 已移出 worktree 注册表
+- [x] 已由指挥台完成：确认占用 `gun-feel-lab-a` 的是从该目录起的 `node serve.js 8090`（PID 101044），杀进程后目录删除成功（8090 端口随即无监听）
+- [ ] 三线合并且冒烟通过后删：`gun-feel-lab-b`、`gun-feel-lab-c`、`.cdp-profile`、`.cdp-profile-c`；先 `git worktree remove --force` + `git worktree prune`
+- [ ] `.cdp-profile` 若 9223 仍被占用则等用完再删；`.cdp-profile-c` 同理等线 C 浏览器关闭后删；删之前先按 `--user-data-dir` 精确杀 msedge，关掉才删得掉
+- [ ] 删完核对：projects 下只剩 `gun-feel-lab`、`git worktree list` 只剩主仓、报删除前后 MB 数
+- [ ] 保留不动：主仓、`metrics/` 产物、`tools/` 脚本、`TODO.md`、`README`/`USAGE`、`D:\projects\gun-feel-lab` 只读备份
+- [ ] 未合并的分支连同 worktree 一起删，不留半成品分支
 
 ### 5. README / USAGE 文档再同步 — 状态：待做（收尾项）；负责人：账房（已结业，谁空谁做，瞄镜师可接手）；前置条件：三线全部合并回 main 且哨兵冒烟通过
 - [ ] 背景：老那份文档（README 231 行，f476c1e）交付后功能又推进了多批，现已落后，需再补一轮
