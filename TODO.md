@@ -27,6 +27,17 @@
 ### 4. 三线收尾清理 — 状态：待做；负责人：收尾班
 - [ ] 三线合并且冒烟通过后 `git worktree remove --force` 掉 gun-feel-lab-a/-b/-c、`git worktree prune`、关 9223/9224/9225 后删 `.cdp-profile-a/-b/-c` 与主仓 `.cdp-profile`，核对 projects 下只剩 gun-feel-lab，报前后磁盘 MB
 
+### 5. README / USAGE 文档再同步 — 状态：待做（收尾项）；负责人：账房（已结业，谁空谁做，瞄镜师可接手）；前置条件：三线全部合并回 main 且哨兵冒烟通过
+- [ ] 背景：老那份文档（README 231 行，f476c1e）交付后功能又推进了多批，现已落后，需再补一轮
+- [ ] 只改文档不改代码，按现有章节风格续写，不写成流水账
+- [ ] 补 P 面板三个预览开关：开镜预览 / 腰射预览 / 冲刺预览（互斥、仅影响姿态、不改速度与散布），以及 `sprintpreview` / `adspreview` / `hippreview` URL 参数
+- [ ] 补新增面板项并标注对应 config 键：相机视场 `camera.adsFov` / `camera.hipFov`、开镜过渡 `timing.adsMs`、`viewmodel.adsStabilityK`、`viewmodel.swayPosGain` / `swayRotGain` / `maxSwayPos` / `maxSwayRotDeg`、`viewmodel.bobAmp` / `bobFreq`、`viewmodel.kickBack` / `kickRotDeg`、`viewmodel.sprintRot` 三轴、`viewmodel.gunLength`
+- [ ] 补靶子击倒/起身最终口径：四态机（up / falling / down / standing）、倒地不可命中、`range.down` 的 downMs 4000 / standUpMs 600 / fallAngleDeg 90、横移靶相位连续
+- [ ] 补快捷键表 P（面板）与指针锁行为：开面板释放锁并挂起移动/开火/视角，Esc 退出后点画面重新抢锁
+- [ ] 补一句「面板参数存 localStorage，key `gunfeel.panel.v1`，URL 参数优先」
+- [ ] 补已知局限：手臂贴合度仍在精修、独立 CDP profile 隔离未验证、从未 push
+- [ ] 写完提一条 docs 提交并同步本清单状态
+
 ## 已完成
 
 - [x] 移动真实生效（WASD/冲刺、速度回灌散布、准心环与枪身 bob） — 关联：04488c7
