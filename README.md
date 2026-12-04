@@ -2,12 +2,12 @@
 
 一把 M4A1，一个靶场，只研究一件事：**射击手感**。
 
-不是完整 FPS，也没有关卡、敌人 AI、联网。目标是把「开枪那一下」拆开——后坐、枪声、命中反馈、镜头反馈——做成可调参数、可验证指标的实验台。
+不是完整 FPS，也没有关卡、敌人 AI、联网。目标是把「开枪那一下」拆开——后坐、枪声、命中反馈、镜头反馈、移动对枪法的影响——做成可调参数、可验证指标的实验台。
 
 ## 跑起来
 
 ```bash
-node serve.js          # 或者 npm start
+node serve.js          # 或者 npm start，默认 127.0.0.1:8080；node serve.js 3000 可换端口
 # 打开 http://localhost:8080/
 ```
 
@@ -23,13 +23,39 @@ bash tools/fetch-model.sh     # 下载到 assets/weapon.glb
 
 | 键 | 作用 |
 | --- | --- |
-| 左键 | 射击（全自动，按住连发） |
-| 右键 | 开镜（240ms） |
-| WASD | 移动 |
-| Shift | 冲刺（抬枪姿态，出枪 300ms） |
+| 左键 | 射击（全自动，按住连发；冲刺/换弹状态下不能开火） |
+| 右键 | 开镜（`timing.adsMs` 240ms） |
+| WASD | 前后左右移动 |
+| Shift | 冲刺（仅未开镜、未开火时进入，`sprintOutMs` 300ms 出枪） |
 | R | 换弹（2.1s / 空仓 2.4s） |
 | P | 参数面板（拖动即时生效） |
 | F2 | 导出 `metrics.json` |
+
+移动与射击互相耦合：开镜时移速按 `adsSpeedK` 折减；当前移动速度（归一化 `speed01`）会反过来加大开火散布、撑大准心环，并驱动枪身 bob，走得越快散得越开。
+
+## 移动系统
+
+移动逻辑在 `src/main.js` 主循环里，参数集中在 `config/weapon.config.json` 的 `movement` 段：
+
+| 参数 | 值 | 含义 |
+| --- | --- | --- |
+| `walkSpeed` | 4.2 m/s | 步行目标速度 |
+| `sprintSpeed` | 7.2 m/s | 冲刺目标速度（仅 Shift 且未开镜） |
+| `accel` | 26 m/s² | 朝目标速度逼近的步长速率 |
+| `decel` | 30 m/s² | 松键后速度回落的步长速率 |
+| `adsSpeedK` | 0.55 | 开镜时步行速度系数（`walkSpeed × adsSpeedK`） |
+| `boundsX` | [-6, 6] | 世界 X 向位置钳制范围（米） |
+| `boundsZ` | [-27, 10] | 世界 Z 向位置钳制范围（米） |
+
+实现要点：
+
+- 速度按步长逼近目标值（`approach`，不越过目标），松开按键后按 `decel` 回落；位置每帧累加后钳制在 `boundsX / boundsZ` 内。
+- `speed01 = hypot(vx, vz) / sprintSpeed`（上限 1），消费方有三处：
+  - 开火散布：`spread.deg({ ads, speed01, airborne })`，移动惩罚角为 `spread.moveDeg × speed01`；
+  - 准心环：每帧用同一 `speed01` 算散布并更新环径；
+  - 枪身 bob：bob 频率与幅度都随 `speed01` 放大，冲刺时起伏更明显。
+- 开镜状态下冲刺被抑制，步行速度乘 `adsSpeedK`。
+- 走位**无碰撞**（见「已知限制」），只有边界钳制。
 
 ## 靶场
 
@@ -47,7 +73,7 @@ bash tools/fetch-model.sh     # 下载到 assets/weapon.glb
 index.html            页面 + HUD + importmap（three 走本地 vendor，无构建）
 serve.js              零依赖静态服务器
 src/tuning.js         配置 hydrate（Node 与浏览器共用）
-src/input.js          raw pointer lock、鼠标位移直接进角度
+src/input.js          raw pointer lock、鼠标位移直接进角度、WASD/Shift 采样
 src/weapon-fsm.js     状态机：idle/ads/sprint/reload，纯逻辑
 src/recoil.js         后坐：图案 + 弹簧回位 + 准心真实偏移
 src/ballistics.js     散布模型、圆锥采样、射线-AABB、部位伤害
@@ -55,24 +81,30 @@ src/targets.js        五个靶 + 横移动画 + 命中闪红
 src/feedback.js       命中标记、hitstop、枪口焰、弹壳、曳光
 src/audio.js          WebAudio 三层枪声（mechanism / body / tail + near crack）
 src/weapon-model.js   glb 载入、量尺寸、转枪口朝 -Z、缩放、AnimationMixer
-src/main.js           固定步长 1/120 主循环、双相机渲染、指标采集
+src/main.js           固定步长 1/120 主循环、双相机渲染、移动状态、指标采集、__lab 验收接口
 src/panel.js          参数滑杆
 tools/sim.mjs         无头跑分（不开浏览器，纯逻辑出 metrics/latest.json）
+tools/cdp-lab.mjs     走 CDP 跑真机完整验收，出报告 + 截图
+tools/cdp-shots.mjs   按多组 URL 参数出腰射/开镜 A/B 截图
+tools/glb-inspect.mjs 解析 glb 节点层级与 mesh 包围盒，看模型朝向
 config/weapon.config.json   全部手感参数
 config/recoil-pattern.json  30 发后坐图案（度）
 ```
 
 关键实现选择：
 
-- **双相机渲染**：世界一套相机（FOV 90/82），viewmodel 另一套（FOV 70，near 0.01），`clearDepth()` 之后单独渲染。这样枪不会插进墙里，也不吃世界雾。
+- **双相机渲染**：世界一套相机（FOV 90/82），viewmodel 另一套（FOV 60，near 0.01），`clearDepth()` 之后单独渲染。这样枪不会插进墙里，也不吃世界雾。
 - **后坐拆两路**：`patternShare 0.45` 的图案落到准心上（需要你压枪），剩下的进弹簧只做视觉冲击，快速回位。这是「顶手但不毁枪法」的关键。
+- **速度回灌手感**：`speed01` 同时进散布、准心环和 bob，移动不是独立的画面反馈，而是直接改变开枪精度。
 - **动画跟参数表对齐**：换弹 clip 的 `timeScale = clipDuration / reloadMs`，改参数不用改动画。
 - **枪声全程序化**：噪声 + 带通/低通 + 三段包络，不加载任何音频素材，所以没有版权问题，也能按参数调。
 
-## 指标
+## 验收与指标
+
+### 逻辑基线（无头跑分）
 
 ```bash
-node tools/sim.mjs      # 纯逻辑，无需显卡
+node tools/sim.mjs      # 纯逻辑，无需显卡；输出 metrics/latest.json
 ```
 
 当前基线（`metrics/latest.json`）：
@@ -80,13 +112,104 @@ node tools/sim.mjs      # 纯逻辑，无需显卡
 | 项 | 值 | 目标 |
 | --- | --- | --- |
 | 开镜 | 241ms | 220–260 |
-| 首发散布 σ | 0.076° | <0.15° |
+| 首发散布 σ | 0.075° | <0.15° |
 | 10m 胸靶 TTK | 3 发 / 257ms | ≤3 发 |
 | 25m 头靶 | 2 发 / 171ms | — |
-| 前 10 发横向漂移 | 7.0% | <15% |
+| 前 10 发横向漂移 | 7% | <15% |
 | 30 发后准心偏移 | 0.7° 竖 / 0.39° 横 | — |
 
-浏览器里按 F2 导出的是运行期指标（含 fps、drawCall、实测 adsMs、实测 TTK）。
+### 真机 CDP 验收
+
+两个工具都通过 CDP 连本机 Edge/Chrome，不需要指针锁，也不依赖人手；页面侧依赖 `window.__lab` 接口（见下一节）。
+
+**完整验收 `tools/cdp-lab.mjs`**
+
+前置：
+
+```bash
+node serve.js 8080
+msedge --remote-debugging-port=9223 --user-data-dir=<临时目录> http://127.0.0.1:8080/
+```
+
+跑：
+
+```bash
+node tools/cdp-lab.mjs [cdpPort]   # 端口缺省 9223
+```
+
+流程：腰射静态指标 → 对准 t10 量 `adsMs` → 3 秒连打量 shots/hits/TTK 并等自动换弹走完 → 步行/冲刺各 1 秒量位移与减速回落 → 记录 AudioContext 状态。
+
+产出：
+
+| 产物 | 内容 |
+| --- | --- |
+| `metrics/cdp-report.json` | 各阶段 `__lab.metrics()` 快照、移动轨迹、音频状态 |
+| `metrics/shots/01-hip.png` | 腰射 |
+| `metrics/shots/02-ads.png` | 开镜对准 t10 |
+| `metrics/shots/03-firing.png` | 连打瞬间 |
+| `metrics/shots/04-sprint.png` | 冲刺 |
+
+**摆位 A/B 截图 `tools/cdp-shots.mjs`**
+
+```bash
+# 每组一个 URL 查询串参数；端口用环境变量 CDP_PORT，缺省 9223
+node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15"
+```
+
+每组参数先出腰射一张、再开镜一张，产出在 `metrics/ab/<参数标签>-hip.png` / `-ads.png`，放在一起比摆位与缩放。
+
+> `metrics/` 下的截图、`cdp-report.json` 属于每次跑都会变动的可复现产物，不入库。
+
+### 本机实测基线（Edge + CDP 参考值）
+
+下列数字是在本机 Edge 走 CDP 跑 `cdp-lab.mjs` 得到的参考基线，会随机器性能、默认手感参数浮动，仅作对照：
+
+| 项 | 实测值 |
+| --- | --- |
+| fps | 120（3 秒连打段 116） |
+| worldCalls | 23 |
+| 开镜 adsMs | 233ms |
+| t10 胸靶开镜连发 | 30 发 30 中，3 发 TTK 184ms |
+| 打空自动换弹 | 弹匣回满 30 |
+| 步行速度 | 3.91 m/s |
+| 冲刺速度 | 7.1 m/s |
+| 松键后减速 | 150ms 时 `speed01` 0.34，1.2s 内归零 |
+| AudioContext | `running`（只证明链路活着，听感仍需人耳） |
+
+浏览器里按 F2 导出的是运行期指标（含 fps、drawCall、实测 `adsMs`、实测 TTK）。
+
+## 自动化接口 `window.__lab`
+
+`src/main.js` 在启动后挂上 `window.__lab`，给脚本化验收（CDP 工具）用；手测时也可以绕过指针锁直接驱动页面。
+
+| 方法 | 签名 / 返回 | 说明 |
+| --- | --- | --- |
+| `view()` | `{ yawDeg, pitchDeg, x, z, speed01 }` | 当前视角、位置与归一化速度 |
+| `aimAt(id)` | `{ yawDeg, pitchDeg }`；靶不存在返回 `null` | 把视角转向指定靶（`t5`/`t10`/`t15`/`t20`/`t25`） |
+| `fire(on)` | 无返回 | `true` 按住扳机，`false` 松开 |
+| `aim(on)` | 无返回 | `true` 按住右键开镜，`false` 松开 |
+| `key(code, on)` | 无返回 | 按下/松开键盘码，如 `key("KeyW", true)`、`key("ShiftLeft", false)` |
+| `reset()` | 无返回 | 清零 shots/hits/headshots/`ttkMs`/`adsMs` 与连发计时 |
+| `metrics()` | 对象 | 运行期指标：`state`、`ammo`、`adsProgress`、`speed01`、`pos {x, z}`、`audio`，外加原始 metrics（`fps`、`drawCalls`、`shots`、`hits`、`headshots`、`ttkMs`、`adsMs` 等） |
+
+页面另挂 `window.__metrics`（最新一帧的原始 metrics）与 `window.__initAudio()`（初始化并恢复 AudioContext），供调试调用。
+
+## URL 调试参数
+
+查询串参数只用于摆位调试，不改配置文件：
+
+| 参数 | 作用 | 出处 |
+| --- | --- | --- |
+| `?k=<num>` | 覆盖 `viewmodel.modelScaleK`（模型缩放系数，默认 1.4） | `main.js` / `weapon-model.js` |
+| `?dbg=1` 或 `#dbg` | 显示底部调试行（朝向、世界节点数、drawCalls、枪身包围盒等）；不带时整行隐藏 | `main.js` |
+| `?ads=1` | 强制开镜，方便截图验收瞄具 | `main.js` |
+| `?vmfov=<num>` | 覆盖 viewmodel 相机 FOV | `main.js` |
+| `?exp=<num>` | 覆盖 `toneMappingExposure`，默认 1.2 | `main.js` |
+| `?hipx/hipy/hipz=`、`?adsx/adsy/adsz=` | 覆盖腰射/开镜位置分量 | `main.js` |
+| `?hipP/hipYaw/hipR=` | 覆盖腰射角度（单位：度） | `main.js` |
+| `?arms=1` | 临时显示手臂蒙皮网格 | `main.js` |
+| `?mz=<sign>` | 强制枪口朝向符号 | `main.js` |
+| `?gunlen=<num>` | 覆盖 `viewmodel.gunLength`（视觉枪长，米） | `main.js` |
 
 ## 模型
 
@@ -101,6 +224,8 @@ node tools/sim.mjs      # 纯逻辑，无需显卡
 
 ## 已知限制
 
+- **走位无碰撞**：人物可以穿过靶子和场景物体，只有 `boundsX / boundsZ` 边界钳制，没有物理碰撞体。
+- **手臂网格默认隐藏**：配置 `viewmodel.showArms` 默认 `false`；模型骨架与枪身原点不重合，直接显示手臂会穿模，需要看手臂时临时用 `?arms=1`。
+- **命中判定是 AABB**：射线打盒子包围体，不是精确网格；够用，但打靶纸边缘会有一点误差。
 - 云上验证只覆盖逻辑层：沙箱浏览器起不来 WebGL（`--disable-gpu`），画面和帧率必须在本地有独显的机器上测。
-- 命中判定用 AABB，不是精确网格；够用，但打靶边缘会有一点误差。
 - 暂无阴影、无后处理、无子弹下坠（靶场都在 30m 内，弹道近似直线）。
