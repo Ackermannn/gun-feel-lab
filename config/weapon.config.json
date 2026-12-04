@@ -6,6 +6,7 @@
   "adsPreview": false,
   "hipPreview": false,
   "sprintPreview": false,
+  "scene": { "ambient": 6 },
   "damage": { "body": 34, "head": 60, "limb": 25 },
   "timing": {
     "adsMs": 240,

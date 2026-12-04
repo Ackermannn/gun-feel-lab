@@ -157,6 +157,25 @@ async function boot() {
   rim.position.set(-8, 4, -10);
   scene.add(rim);
 
+  // 环境光（cfg.scene.ambient，URL ?amb= / 面板可调）：0 = 原始暗档，不挂环境光；
+  // >0 时补一层冷灰环境光，只提世界漫反射，不动半球光 / 两盏方向光 / 地面色 / 雾。
+  let ambientLight = null;
+  function syncAmbient() {
+    const k = Number(cfg.scene && cfg.scene.ambient) || 0;
+    if (k > 0) {
+      if (!ambientLight) {
+        ambientLight = new THREE.AmbientLight(0x8899aa, k);
+        scene.add(ambientLight);
+      }
+      ambientLight.intensity = k;
+    } else if (ambientLight) {
+      scene.remove(ambientLight);
+      ambientLight.dispose();
+      ambientLight = null;
+    }
+  }
+  syncAmbient();
+
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(80, 80),
     new THREE.MeshStandardMaterial({ color: 0x1a1f26, roughness: 0.95, metalness: 0.0 }),
@@ -568,6 +587,7 @@ async function boot() {
     // ---- 世界更新
     range.update(dtReal);
     feedback.update(dtReal);
+    syncAmbient();
     updateCrosshair(spread.deg({ ads: weapon.isAds, speed01: moveState.speed01, airborne: false }));
 
     // ---- HUD

@@ -23,6 +23,12 @@ export const GROUPS = [
     ],
   },
   {
+    title: '场景灯光',
+    items: [
+      { label: '环境光强度', key: 'amb', path: ['scene', 'ambient'], min: 0, max: 12, step: 0.5, def: 6, hint: '0 = 原始暗档（地面 18.5）；默认 6（地面 27.2）；只提世界漫反射，不影响枪身视角光' },
+    ],
+  },
+  {
     title: '枪身缩放',
     items: [
       { label: '缩放 K', key: 'k', path: ['viewmodel', 'modelScaleK'], min: 0.6, max: 2.2, step: 0.01, def: 1.4 },

@@ -302,7 +302,8 @@ node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15
 | `?dbg=1` 或 `#dbg` | 显示底部调试行（朝向、世界节点数、drawCalls、枪身包围盒等）；不带时整行隐藏 | `main.js` |
 | `?ads=1` | 强制开镜，方便截图验收瞄具 | `main.js` |
 | `?vmfov=<num>` | 覆盖 viewmodel 相机 FOV | `main.js` |
-| `?exp=<num>` | 覆盖 `toneMappingExposure`，默认 1.2 | `main.js` |
+| `?exp=<num>` | 覆盖 `toneMappingExposure`，默认 1.2（整体曝光，枪身与世界一起变） | `main.js` |
+| `?amb=<num>` | 覆盖世界环境光强度 `scene.ambient`，默认 6；`0` 即原始暗档；只补世界漫反射，不影响枪身视角光 | `main.js` / `panel.js` |
 | `?hipx/hipy/hipz=`、`?adsx/adsy/adsz=` | 覆盖腰射/开镜位置分量 | `main.js` |
 | `?hipP/hipYaw/hipR=` | 覆盖腰射角度（单位：度） | `main.js` |
 | `?adsP/adsYaw/adsR=` | 覆盖开镜旋转 p/y/r（单位：度） | `main.js` / `panel.js` |
