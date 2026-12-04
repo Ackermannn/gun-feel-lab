@@ -6,3 +6,6 @@ assets/*.bin
 node_modules/
 *.log
 .DS_Store
+
+# CDP 验收用的独立浏览器配置目录
+.cdp-profile/
