@@ -28,10 +28,12 @@ bash tools/fetch-model.sh     # 下载到 assets/weapon.glb
 | WASD | 前后左右移动 |
 | Shift | 冲刺（仅未开镜、未开火时进入，`sprintOutMs` 300ms 出枪） |
 | R | 换弹（2.1s / 空仓 2.4s） |
-| P | 摆位面板（拖动即时生效；URL `?panel=1` 开场即展开） |
+| P | 开合摆位面板（拖动即时生效；URL `?panel=1` 开场即展开） |
 | F2 | 导出 `metrics.json` |
 
 移动与射击互相耦合：开镜时移速按 `adsSpeedK` 折减；当前移动速度（归一化 `speed01`）会反过来加大开火散布、撑大准心环，并驱动枪身 bob，走得越快散得越开。
+
+**指针锁与面板**：首次点画面锁定指针；打开面板（按 P）会释放指针锁、清空按住的开火/瞄准并强制退镜，同时挂起移动、开火、瞄准与视角转动。Esc 或点面板关闭按钮收起面板后，需再点一次画面重新抢锁，期间玩法输入不生效。
 
 ## 移动系统
 
@@ -71,9 +73,11 @@ bash tools/fetch-model.sh     # 下载到 assets/weapon.glb
 
 每个靶独立累计伤害：伤害沿用 `damage.body / head / limb`（34 / 60 / 25），血量阈值在 `range.down.hp`（默认 100）。胸靶 3 发身体（34×3=102）即倒，头靶 2 发（60×2）。
 
+四态流转：`up`（立着，可命中）→ `falling`（翻倒中，不可命中）→ `down`（躺平，不可命中）→ `standing`（起身中，不可命中）→ `up`（回满血量，恢复可命中）。
+
 - **击倒**：血量到 0 后，靶绕自己底边轴向后方翻倒约 90°，`fallMs`（默认 350ms）缓动落地，不瞬移；倒地时叠一声低频闷响（`audio.down()`，程序化合成）。
-- **倒地不可命中**：`boxes()` 不返回非站立状态的靶，倒地/翻倒/起身过程中子弹打到该靶不计 `hits / headshots`（`shots` 照常累加），由命中流程兜底吸收。
-- **自动起身**：倒地保持 `downMs`（默认 4000ms）后，用 `standUpMs`（默认 600ms）缓动立回；起身后恢复原位移与可命中状态。横移靶 `t20` 的横移相位由连续时钟驱动，倒地/起身期间不重置，起身后继续同相位横移，不跳变。
+- **倒地不可命中**：`boxes()` 只返回 `up` 态的靶，`falling / down / standing` 三态一律不参与命中判定；这期间子弹打到该靶由 `applyHit` 兜底吸收，不计 `hits / headshots`（`shots` 照常累加）。
+- **自动起身**：倒地保持 `downMs`（默认 4000ms）后，用 `standUpMs`（默认 600ms）缓动立回；起身后恢复原位移与可命中状态。横移靶 `t20` 的横移相位由连续时钟 `this.time` 驱动，倒地/起身期间不重置，起身后继续同相位横移，不跳变。
 - **朝向**：靶纸材质为双面（`DoubleSide`），翻倒后不会露出空白背面；命中闪红复用既有 `flash` 逻辑。
 
 `range.down` 配置项（新增段，未改动任何既有默认值）：
@@ -94,12 +98,22 @@ URL 覆盖（参数名与面板一致）：`?thp=`、`?tfall=`、`?tdown=`、`?t
 
 - 滑杆拖动与数字输入框**双向同步**；每行显示当前值与默认值，非默认值高亮；↺ 单行回默认。
 - 改动实时回填 `cfg`，不刷新页面、不重建几何材质。
-- 覆盖参数：枪身缩放 K、viewmodel FOV、腰射位置 xyz、腰射旋转 p/y/r（度）、开镜位置 xyz、开镜旋转 p/y/r（度）、手臂偏移 xyz、手臂缩放、手臂旋转 p/y/r（度）、瞄准模式，以及上表全部靶击倒参数；开关：「显示手臂」（`showArms`）、「调试行」（`showDbg`）。
+- 覆盖参数：枪身缩放 K、viewmodel FOV、腰射/开镜位置 xyz、腰射/开镜旋转 p/y/r（度）、手臂偏移 xyz、手臂缩放、手臂旋转 p/y/r（度）、相机腰射/开镜 FOV、开镜过渡时长、位置/旋转 sway 增益与上限、呼吸幅度/频率、开镜稳定系数、后坐位移/旋转、冲刺姿态 p/y/r（度）、枪身长度，以及上表全部靶击倒参数；开关：「显示手臂」（`showArms`）、「调试行」（`showDbg`）、瞄准触发模式与三个姿态预览。
 - **来源标记**：每个控件旁标 `URL` / `已保存` / `默认`，表示当前值来自哪一层。优先级固定为 **URL 查询参数 > localStorage 存档 > config 默认值**；URL 显式带过的参数控件置灰，只如实反映生效值。开关在 URL 串里按 `arms=1` / `dbg=1` 出现，下拉按 `adsmode=toggle` 出现，JSON 片段里按 config 字段出现。
-- **持久化**：全部面板参数（含两个开关、瞄准模式）存入 localStorage，key 为 `gunfeel.panel.v1`；改动节流约 200ms 写入，刷新后在首帧渲染前读回应用，不会先闪一帧默认值再跳回。localStorage 是本机存储，**换账号 / 换浏览器 / 换机器会失效**；参数调到满意后，推荐用「导出 JSON」写回 `config/weapon.config.json` 作为团队共享的稳定默认，localStorage 只作本机临时微调。
+- **持久化**：全部面板参数（含开关、瞄准模式、姿态预览）存入 localStorage，key 为 `gunfeel.panel.v1`（版本信封 `{ v:1, data:{...} }`，旧版结构与脏数据一律丢弃清档）；改动节流约 200ms 写入，刷新后在首帧渲染前读回应用，不会先闪一帧默认值再跳回。localStorage 是本机存储，**换账号 / 换浏览器 / 换机器会失效**；参数调到满意后，推荐用「导出 JSON」写回 `config/weapon.config.json` 作为团队共享的稳定默认，localStorage 只作本机临时微调。
 - **恢复默认**：与导出按钮并列，需二次确认——点一次变为「再点一次确认」，3 秒内不点自动取消；确认后清空 localStorage 回到 config 默认。若 URL 仍带着参数，URL 层继续压过存档与默认，生效结果以 URL 为准。
 - **导出**：复制 URL 查询串、复制可写回 config 的 JSON 片段、落地 `panel-export.json`（Blob 下载到浏览器下载目录；浏览器沙箱不能直接写仓库 `metrics/`）。URL 只带非默认值；JSON 含 `viewmodel` 段、`range.down` 段与 `adsMode`，旋转在 JSON 内为弧度。最近一次导出暂存在 `window.__lastPanelExport = { url, json }` 供脚本读取。
-- 面板开合不抢指针锁：P 仅显隐面板，WASD、开镜、射击照常可用。
+- **面板与输入挂起**：面板打开时 `input.paused` 置位，移动/开火/瞄准/视角转动全部旁路；同时释放指针锁、清空按住的开火/瞄准并强制退镜。关闭面板后点画面重新抢锁（见「操作」）。
+
+### 姿态预览开关（开镜 / 腰射 / 冲刺）
+
+面板「开关」组内三个预览项：开镜预览 `adsPreview`、腰射预览 `hipPreview`、冲刺预览 `sprintPreview`，三者**互斥**——勾选一个自动取消其余；URL 同时带多个时兜底优先级为 **开镜 > 冲刺 > 腰射**。
+
+- 只影响 viewmodel 构图与姿态呈现，**不改**武器状态机、移动速度、`speed01` 回灌的开火散布、bob 幅度与后坐。
+  - 开镜预览：把 ads 进度强制拉满，位置/旋转插值到开镜位，世界相机 FOV 走 `adsFov`；
+  - 腰射预览：把 ads 进度强制拉零，回到腰射构图；
+  - 冲刺预览：强制套冲刺姿态旋转与 Run 动画权重，实际速度仍由输入与状态机决定。
+- URL 写法：`?adsPreview=1`、`?hipPreview=1`、`?sprintpreview=1`（`sprintPreview` 驼峰同义）；三者默认 `false`。
 
 ### 瞄准触发模式 `adsMode`
 
@@ -112,28 +126,43 @@ URL 覆盖（参数名与面板一致）：`?thp=`、`?tfall=`、`?tdown=`、`?t
 
 ## 参数默认值清单
 
-> 本轮只**新增** `range.down` 段与手臂微调字段；下表「既有默认」一列在本轮**未被改动**，仍以 `config/weapon.config.json` 为准。
+> 默认值以 `config/weapon.config.json` 为准；旋转在 config 内部存弧度，面板按度显示。
 
 | 字段 | 默认值 | 谁在用 | 备注 |
 | --- | --- | --- | --- |
-| `viewmodel.modelScaleK` | 1.4 | 枪身视觉缩放 | 既有默认，未改 |
-| `viewmodel.vmFov` | 60 | viewmodel 相机 FOV | 既有默认，未改 |
-| `viewmodel.hipPos` | [0.13, -0.16, -0.80] | 腰射位置 | 既有默认，未改 |
-| `viewmodel.hipRot` | [0.0698, 0.1745, -0.1571] | 腰射旋转（弧度） | 既有默认，未改 |
-| `viewmodel.adsPos` | [0, 0, -1.15] | 开镜位置 | 既有默认，未改 |
-| `viewmodel.adsRot` | [0, 0, 0] | 开镜旋转（弧度） | 既有默认，未改 |
-| `viewmodel.showArms` | false | 手臂蒙皮显隐 | 既有默认，未改 |
-| `viewmodel.showDbg` | false | 底部调试行显隐 | 既有行为，默认隐藏，未改 |
-| `adsMode` | `hold` | 瞄准触发模式（hold/toggle） | 本轮新增，默认与现有手感一致 |
-| `viewmodel.armsOffset` | [0, 0, 0] | 手臂偏移（面板/URL 可调） | 本轮补运行期兜底默认 |
-| `viewmodel.armsRot` | [0, 0, 0] | 手臂旋转（弧度，面板按度显示） | 本轮补运行期兜底默认 |
-| `viewmodel.armsScale` | 1 | 手臂缩放 | 本轮补运行期兜底默认 |
-| `range.down.hp` | 100 | 单靶致死血量 | 本轮新增 |
-| `range.down.fallMs` | 350 | 翻倒过渡时长 | 本轮新增 |
-| `range.down.downMs` | 4000 | 倒地保持时长 | 本轮新增 |
-| `range.down.standUpMs` | 600 | 起身过渡时长 | 本轮新增 |
-| `range.down.fallAngleDeg` | 90 | 翻倒角度（度） | 本轮新增 |
-| `damage.body / head / limb` | 34 / 60 / 25 | 部位伤害 | 既有默认，未改 |
+| `viewmodel.modelScaleK` | 1.4 | 枪身视觉缩放 K | 系数 |
+| `viewmodel.vmFov` | 60 | viewmodel 相机 FOV | 度 |
+| `viewmodel.hipPos` | [0.13, -0.16, -0.80] | 腰射位置 | 米 |
+| `viewmodel.hipRot` | [0.0698, 0.1745, -0.1571] | 腰射旋转 | 弧度（面板 4° / 10° / -9°） |
+| `viewmodel.adsPos` | [0, 0, -1.15] | 开镜位置 | 米 |
+| `viewmodel.adsRot` | [0, 0, 0] | 开镜旋转 | 弧度 |
+| `viewmodel.showArms` | false | 手臂蒙皮显隐 | 默认隐藏 |
+| `viewmodel.showDbg` | false | 底部调试行显隐 | 默认隐藏 |
+| `adsMode` | `hold` | 瞄准触发模式（hold/toggle） | 下拉 |
+| `adsPreview / hipPreview / sprintPreview` | false | 姿态预览开关 | 互斥，仅影响呈现 |
+| `camera.hipFov` | 90 | 世界相机腰射 FOV | 度 |
+| `camera.adsFov` | 82 | 世界相机开镜 FOV | 度 |
+| `timing.adsMs` | 240 | 进/退镜过渡时长 | 毫秒 |
+| `viewmodel.adsStabilityK` | 1 | 开镜时 sway/bob 幅度抑制系数 | 1 = 不抑制 |
+| `viewmodel.swayPosGain` | 90 | 位置 sway 弹簧刚度增益 | 无单位 |
+| `viewmodel.swayRotGain` | 14 | 旋转 sway 增益（由位置 sway 派生） | 无单位 |
+| `viewmodel.maxSwayPos` | 0.02 | 位置 sway 上限 | 米 |
+| `viewmodel.maxSwayRotDeg` | 1.2 | 旋转 sway 上限 | 度 |
+| `viewmodel.bobAmp` | 0.012 | 呼吸/脚步 bob 幅度 | 米 |
+| `viewmodel.bobFreq` | 1.7 | bob 频率 | Hz |
+| `viewmodel.kickBack` | 0.035 | 开火后坐位移 | 米 |
+| `viewmodel.kickRotDeg` | 2.4 | 开火后坐旋转 | 度 |
+| `viewmodel.sprintRot` | [0.22, -0.55, 0.1] | 冲刺姿态旋转 p/y/r | 弧度（面板 12.6° / -31.5° / 5.7°） |
+| `viewmodel.gunLength` | 0.75 | 视觉枪长 | 米 |
+| `viewmodel.armsOffset` | [0, 0, 0] | 手臂偏移 | 米 |
+| `viewmodel.armsRot` | [0, 0, 0] | 手臂旋转 | 弧度（面板按度显示） |
+| `viewmodel.armsScale` | 1 | 手臂缩放 | 系数 |
+| `range.down.hp` | 100 | 单靶致死血量 | — |
+| `range.down.fallMs` | 350 | 翻倒过渡时长 | 毫秒 |
+| `range.down.downMs` | 4000 | 倒地保持时长 | 毫秒 |
+| `range.down.standUpMs` | 600 | 起身过渡时长 | 毫秒 |
+| `range.down.fallAngleDeg` | 90 | 翻倒角度 | 度 |
+| `damage.body / head / limb` | 34 / 60 / 25 | 部位伤害 | — |
 
 ## 结构
 
@@ -149,6 +178,7 @@ src/targets.js        五个靶 + 横移动画 + 命中闪红 + 累计伤害击�
 src/feedback.js       命中标记、hitstop、枪口焰、弹壳、曳光
 src/audio.js          WebAudio 程序化枪声/命中/换弹/靶倒闷响
 src/weapon-model.js   glb 载入、量尺寸、转枪口朝 -Z、缩放、AnimationMixer、手臂骨骼收集
+src/arms-pose.js      手臂蒙皮显隐重放 + 面板枢轴（offset/rot/scale）局部变换叠加
 src/main.js           固定步长 1/120 主循环、双相机渲染、移动状态、指标采集、__lab 验收接口
 src/panel.js          注册表驱动的实时摆位面板（滑杆/数值框/回默认/URL+JSON 导出）
 tools/sim.mjs         无头跑分（不开浏览器，纯逻辑出 metrics/latest.json）
@@ -278,17 +308,29 @@ node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15
 | `?adsP/adsYaw/adsR=` | 覆盖开镜旋转 p/y/r（单位：度） | `main.js` / `panel.js` |
 | `?arms=1` | 临时显示手臂蒙皮网格（`viewmodel.showArms`，默认关） | `main.js` |
 | `?adsmode=hold|toggle` | 瞄准触发模式（默认 hold） | `main.js` / `panel.js` |
+| `?adsPreview=1` | 强制开镜姿态预览（与腰射/冲刺预览互斥，仅影响呈现） | `main.js` / `panel.js` |
+| `?hipPreview=1` | 强制腰射姿态预览 | `main.js` / `panel.js` |
+| `?sprintpreview=1` | 强制冲刺姿态预览（`sprintPreview` 驼峰同义） | `main.js` / `panel.js` |
 | `?ax/ay/az=` | 覆盖手臂偏移 xyz | `main.js` / `panel.js` |
 | `?as=` | 覆盖手臂缩放系数（默认 1） | `main.js` / `panel.js` |
 | `?ap/ayaw/ar=` | 覆盖手臂旋转 p/y/r（单位：度） | `main.js` / `panel.js` |
 | `?panel=1` | 开场即展开摆位面板（否则按 P 开合） | `panel.js` |
+| `?hipFov=` / `?adsFov=` | 覆盖世界相机腰射/开镜 FOV（度） | `main.js` / `panel.js` |
+| `?adsMs=` | 覆盖 `timing.adsMs` 进/退镜时长（毫秒） | `main.js` / `panel.js` |
+| `?swayPosGain=` / `?swayRotGain=` | 覆盖位置/旋转 sway 增益 | `main.js` / `panel.js` |
+| `?maxSwayPos=` | 覆盖位置 sway 上限（米） | `main.js` / `panel.js` |
+| `?maxSwayRotDeg=` | 覆盖旋转 sway 上限（度） | `main.js` / `panel.js` |
+| `?bobAmp=` / `?bobFreq=` | 覆盖呼吸幅度（米）/ 频率（Hz） | `main.js` / `panel.js` |
+| `?adsStabilityK=` | 覆盖开镜稳定系数（1 = 不抑制） | `main.js` / `panel.js` |
+| `?kickBack=` / `?kickRotDeg=` | 覆盖后坐位移（米）/ 后坐旋转（度） | `main.js` / `panel.js` |
+| `?sprintP/sprintYaw/sprintR=` | 覆盖冲刺姿态 p/y/r（单位：度） | `main.js` / `panel.js` |
 | `?thp=` | 覆盖 `range.down.hp` 致死血量 | `main.js` / `panel.js` |
 | `?tfall=` | 覆盖 `range.down.fallMs` 翻倒时长（毫秒） | `main.js` / `panel.js` |
 | `?tdown=` | 覆盖 `range.down.downMs` 倒地保持时长（毫秒） | `main.js` / `panel.js` |
 | `?tstand=` | 覆盖 `range.down.standUpMs` 起身时长（毫秒） | `main.js` / `panel.js` |
 | `?tangle=` | 覆盖 `range.down.fallAngleDeg` 翻倒角度（度） | `main.js` / `panel.js` |
 | `?mz=<sign>` | 强制枪口朝向符号 | `main.js` |
-| `?gunlen=<num>` | 覆盖 `viewmodel.gunLength`（视觉枪长，米） | `main.js` |
+| `?gunlen=<num>` / `?gunLength=<num>` | 覆盖 `viewmodel.gunLength`（视觉枪长，米） | `main.js` / `panel.js` |
 
 ## 模型
 
@@ -304,7 +346,9 @@ node tools/cdp-shots.mjs "k=1.0&adsz=-0.95" "k=1.1&adsz=-0.85" "k=1.4&adsz=-1.15
 ## 已知限制
 
 - **走位无碰撞**：人物可以穿过靶子和场景物体，只有 `boundsX / boundsZ` 边界钳制，没有物理碰撞体。
-- **手臂网格默认隐藏**：配置 `viewmodel.showArms` 默认 `false`（本轮未改动该默认值）。idle 握枪动作已接入播放，手臂能握住护木；骨架父子链与枪身原点不重合，偏移/缩放/旋转微调走面板或 `?ax/ay/az/as/ap/ayaw/ar=`，骨架链不做重排（重排会破坏蒙皮绑定）。
+- **手臂贴合度仍在精修**：`viewmodel.showArms` 默认 `false`，`?arms=1` 时两条手臂蒙皮网格可见、不糊屏。姿态完全走 glb 原生 clip，面板只在最外层叠加 `armsOffset / armsScale / armsRot`（`?ax/ay/az/as/ap/ayaw/ar=`）微调；骨架链不做重排（重排会破坏蒙皮绑定）。该低模骨架未做反向运动学（IK），实测把掌心刚性钉到握把/护木锚点会把上臂-前臂拉直，观感反而更差，故未内置锚点钉扎；当前状态不应视为「已贴合握把」。换弹/冲刺姿态同样由 clip 驱动。
 - **命中判定是 AABB**：射线打盒子包围体，不是精确网格；够用，但打靶纸边缘会有一点误差。
 - 云上验证只覆盖逻辑层：沙箱浏览器起不来 WebGL（`--disable-gpu`），画面和帧率必须在本地有独显的机器上测。
 - 暂无阴影、无后处理、无子弹下坠（靶场都在 30m 内，弹道近似直线）。
+- **CDP 独立 profile 隔离未验证**：`.cdp-profile/` 已在 `.gitignore`，但独立浏览器配置目录与本机默认 profile 的隔离效果尚未专门回归。
+- **仓库从未 push**：现有提交只在本地；模型 `assets/*.glb / *.gltf / *.bin` 不入库，仅用于本地自娱，不公开发布或商用。
