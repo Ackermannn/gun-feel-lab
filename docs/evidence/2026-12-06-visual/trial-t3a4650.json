@@ -1,0 +1,106 @@
+{
+  "720": {
+    "frames": [
+      {
+        "groundMedL": 36.38,
+        "groundMeanL": 36.46,
+        "lineRows": [
+          "556:60.8",
+          "654:51.8",
+          "655:43.8"
+        ],
+        "lineMeanL": 52.12,
+        "dY": 15.66,
+        "spokeL": 46.13,
+        "offSpokeL": 44.89,
+        "spokeDelta": 1.24
+      },
+      {
+        "groundMedL": 36.38,
+        "groundMeanL": 36.46,
+        "lineRows": [
+          "556:60.8",
+          "654:51.8",
+          "655:43.8"
+        ],
+        "lineMeanL": 52.12,
+        "dY": 15.66,
+        "spokeL": 46.13,
+        "offSpokeL": 44.89,
+        "spokeDelta": 1.24
+      },
+      {
+        "groundMedL": 36.38,
+        "groundMeanL": 36.46,
+        "lineRows": [
+          "556:60.8",
+          "654:51.8",
+          "655:43.8"
+        ],
+        "lineMeanL": 52.12,
+        "dY": 15.66,
+        "spokeL": 46.13,
+        "offSpokeL": 44.89,
+        "spokeDelta": 1.24
+      }
+    ],
+    "mean": {
+      "lineMeanL": 52.12,
+      "groundMeanL": 36.46,
+      "dY": 15.66,
+      "spokeL": 46.13,
+      "spokeDelta": 1.24
+    }
+  },
+  "900": {
+    "frames": [
+      {
+        "groundMedL": 35.69,
+        "groundMeanL": 35.89,
+        "lineRows": [
+          "695:68.2",
+          "818:68.2"
+        ],
+        "lineMeanL": 68.17,
+        "dY": 32.28,
+        "spokeL": 46.15,
+        "offSpokeL": 44.73,
+        "spokeDelta": 1.41
+      },
+      {
+        "groundMedL": 35.69,
+        "groundMeanL": 35.89,
+        "lineRows": [
+          "695:68.2",
+          "818:68.2"
+        ],
+        "lineMeanL": 68.17,
+        "dY": 32.28,
+        "spokeL": 46.15,
+        "offSpokeL": 44.73,
+        "spokeDelta": 1.41
+      },
+      {
+        "groundMedL": 35.69,
+        "groundMeanL": 35.89,
+        "lineRows": [
+          "695:68.2",
+          "818:68.2"
+        ],
+        "lineMeanL": 68.17,
+        "dY": 32.28,
+        "spokeL": 46.15,
+        "offSpokeL": 44.73,
+        "spokeDelta": 1.41
+      }
+    ],
+    "mean": {
+      "lineMeanL": 68.17,
+      "groundMeanL": 35.89,
+      "dY": 32.28,
+      "spokeL": 46.15,
+      "spokeDelta": 1.41
+    }
+  },
+  "tag": "t3a4650"
+}
