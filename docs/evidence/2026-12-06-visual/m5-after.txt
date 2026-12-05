@@ -1,4 +1,0 @@
-54b711fcc731e8ea7a55920ddc6f974d  src/main.js
-ba3569608d0092cff05f80e9557c5883  src/targets.js
-f1d713984bd8b60a61cee78ffd3a7258  src/feedback.js
-7a87897a87eb7db0453d6c5cc2ebad05  index.html

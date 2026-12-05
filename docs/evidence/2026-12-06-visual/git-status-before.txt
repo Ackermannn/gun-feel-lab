@@ -1,2 +1,0 @@
- M src/weapon-model.js
-?? docs/evidence/2026-12-06-visual/
