@@ -262,10 +262,22 @@ function makeCollector() {
     exceptions: [],
     consoleErrors: [],
     failedResources: [],
+    aborted: [],          // 导航打断（canceled / ERR_ABORTED），单列计数，不进 FAIL 判定
+    requestUrls: new Map(), // Network requestId → 真实 url
   };
 }
 
+/** 按场景重置采集：避免上一场景的在飞请求 / 残留串到下一场景 */
+function resetCollector(c) {
+  c.exceptions.length = 0;
+  c.consoleErrors.length = 0;
+  c.failedResources.length = 0;
+  c.aborted.length = 0;
+  c.requestUrls.clear();
+}
+
 async function runScenario(cdp, collector, scenario, baseUrl) {
+  resetCollector(collector);
   const items = [];
   const tScenario = Date.now();
   const add = (id, name, status, values, note, shot) => {
@@ -520,6 +532,7 @@ async function runScenario(cdp, collector, scenario, baseUrl) {
       failedResources: collector.failedResources,
       criticalFailedResources: critical,
       faviconLikeListed: collector.failedResources.filter((r) => /favicon|\.ico$|data:/.test(r.url)),
+      abortedNavigations: collector.aborted,
     });
     items.at(-1).durationMs = Date.now() - t0;
   }
@@ -533,6 +546,7 @@ async function runScenario(cdp, collector, scenario, baseUrl) {
     consoleErrors: collector.consoleErrors,
     exceptions: collector.exceptions,
     failedResources: collector.failedResources,
+    abortedNavigations: collector.aborted,
   };
 }
 
@@ -594,11 +608,17 @@ async function main() {
         }
       } else if (msg.method === 'Network.responseReceived') {
         const r = msg.params.response;
+        collector.requestUrls.set(msg.params.requestId, r.url);
         if (r.status >= 400) {
           collector.failedResources.push({ url: r.url, status: r.status, type: msg.params.type });
         }
       } else if (msg.method === 'Network.loadingFailed') {
-        collector.failedResources.push({ url: msg.params.requestId, status: 'failed', type: msg.params.type });
+        const p = msg.params;
+        const url = collector.requestUrls.get(p.requestId) ?? `unknown(${p.requestId})`;
+        const isAborted = !!p.canceled || /ERR_ABORTED/i.test(p.errorText || '');
+        const entry = { url, status: 'failed', type: p.type, errorText: p.errorText || null, canceled: !!p.canceled };
+        if (isAborted) collector.aborted.push(entry);
+        else collector.failedResources.push(entry);
       }
     });
 
