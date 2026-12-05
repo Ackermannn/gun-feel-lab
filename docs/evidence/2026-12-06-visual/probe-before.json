@@ -1,0 +1,166 @@
+{
+  "phase": "before",
+  "when": "2026-12-05T20:31:01.520Z",
+  "viewports": {
+    "720": {
+      "t10": {
+        "frames": [
+          "docs/evidence/2026-12-06-visual/before-1280x720-t10-1.png",
+          "docs/evidence/2026-12-06-visual/before-1280x720-t10-2.png",
+          "docs/evidence/2026-12-06-visual/before-1280x720-t10-3.png"
+        ]
+      },
+      "t25": {
+        "frames": [
+          "docs/evidence/2026-12-06-visual/before-1280x720-t25-1.png",
+          "docs/evidence/2026-12-06-visual/before-1280x720-t25-2.png",
+          "docs/evidence/2026-12-06-visual/before-1280x720-t25-3.png"
+        ]
+      },
+      "marker": {
+        "body": "docs/evidence/2026-12-06-visual/before-marker-body-1280x720.png",
+        "head": "docs/evidence/2026-12-06-visual/before-marker-head-1280x720.png"
+      },
+      "panel": {
+        "clientWidth": 343,
+        "scrollWidth": 343,
+        "colors": {
+          "hint": "rgb(95, 107, 120)",
+          "tdef": "rgb(95, 107, 120)",
+          "thint": "rgb(95, 107, 120)",
+          "src-def": "rgb(95, 107, 120)",
+          "adsDot": "rgb(125, 137, 150)"
+        },
+        "shot": "docs/evidence/2026-12-06-visual/before-panel-1280x720.png"
+      }
+    },
+    "900": {
+      "t10": {
+        "frames": [
+          "docs/evidence/2026-12-06-visual/before-1440x900-t10-1.png",
+          "docs/evidence/2026-12-06-visual/before-1440x900-t10-2.png",
+          "docs/evidence/2026-12-06-visual/before-1440x900-t10-3.png"
+        ]
+      },
+      "t25": {
+        "frames": [
+          "docs/evidence/2026-12-06-visual/before-1440x900-t25-1.png",
+          "docs/evidence/2026-12-06-visual/before-1440x900-t25-2.png",
+          "docs/evidence/2026-12-06-visual/before-1440x900-t25-3.png"
+        ]
+      },
+      "marker": {
+        "body": "docs/evidence/2026-12-06-visual/before-marker-body-1440x900.png",
+        "head": "docs/evidence/2026-12-06-visual/before-marker-head-1440x900.png"
+      },
+      "panel": {
+        "clientWidth": 343,
+        "scrollWidth": 343,
+        "colors": {
+          "hint": "rgb(95, 107, 120)",
+          "tdef": "rgb(95, 107, 120)",
+          "thint": "rgb(95, 107, 120)",
+          "src-def": "rgb(95, 107, 120)",
+          "adsDot": "rgb(125, 137, 150)"
+        },
+        "shot": "docs/evidence/2026-12-06-visual/before-panel-1440x900.png"
+      }
+    }
+  },
+  "burst": [
+    {
+      "frame": 1,
+      "tMs": 53344,
+      "file": "docs/evidence/2026-12-06-visual/before-burst-1.png"
+    },
+    {
+      "frame": 2,
+      "tMs": 58260,
+      "file": "docs/evidence/2026-12-06-visual/before-burst-2.png"
+    },
+    {
+      "frame": 3,
+      "tMs": 63233,
+      "file": "docs/evidence/2026-12-06-visual/before-burst-3.png"
+    },
+    {
+      "frame": 4,
+      "tMs": 68731,
+      "file": "docs/evidence/2026-12-06-visual/before-burst-4.png"
+    },
+    {
+      "frame": 5,
+      "tMs": 73977,
+      "file": "docs/evidence/2026-12-06-visual/before-burst-5.png"
+    },
+    {
+      "frame": 6,
+      "tMs": 77633,
+      "file": "docs/evidence/2026-12-06-visual/before-burst-6.png"
+    }
+  ],
+  "metrics": {
+    "adsMs": null,
+    "ttkMs": 1901,
+    "shots": 60,
+    "hits": 7,
+    "headshots": 5,
+    "frames": 176,
+    "fps": 2,
+    "drawCalls": 24,
+    "worldCalls": 23,
+    "state": "reload",
+    "ammo": 0,
+    "adsProgress": 0,
+    "speed01": 0,
+    "pos": {
+      "x": 0,
+      "z": 0
+    },
+    "audio": "none",
+    "armsMeshCount": 2,
+    "armsVisible": false,
+    "targets": [
+      {
+        "id": "t5",
+        "hp": -30,
+        "state": "down",
+        "angle": -90,
+        "x": 0,
+        "z": -5
+      },
+      {
+        "id": "t10",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": -1.2,
+        "z": -10
+      },
+      {
+        "id": "t15",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": 1.2,
+        "z": -15
+      },
+      {
+        "id": "t20",
+        "hp": -38,
+        "state": "down",
+        "angle": -90,
+        "x": 1.617,
+        "z": -20
+      },
+      {
+        "id": "t25",
+        "hp": -30,
+        "state": "down",
+        "angle": -90,
+        "x": 0,
+        "z": -25
+      }
+    ]
+  }
+}

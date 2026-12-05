@@ -11,6 +11,7 @@
     --dim: #7d8996;
     --line: #2a333d;
     --accent: #ffb257;
+    --faint: #77848f;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #0d1218; color: var(--ink); overflow: hidden;
@@ -19,8 +20,8 @@
 
   /* ---------- HUD ---------- */
   #hud { position: fixed; inset: 0; pointer-events: none; }
-  #crosshair { position: absolute; left: 50%; top: 50%; width: 2px; height: 2px;
-    background: rgba(232,238,244,.9); border-radius: 50%; transform: translate(-50%,-50%); }
+  #crosshair { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px;
+    background: rgba(232,238,244,.9); box-shadow: 0 0 0 1px rgba(8,12,16,.7); border-radius: 50%; transform: translate(-50%,-50%); }
   #spread-ring { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px;
     border: 1px solid rgba(232,238,244,.35); border-radius: 50%; transform: translate(-50%,-50%);
     transition: width .08s linear, height .08s linear; }
@@ -35,7 +36,7 @@
   #hitmarker { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px;
     transform: translate(-50%,-50%) scale(.6); opacity: 0; }
   #hitmarker::before, #hitmarker::after { content: ""; position: absolute; left: 50%; top: 50%;
-    width: 30px; height: 2px; background: #fff; transform: translate(-50%,-50%) rotate(45deg); }
+    width: 30px; height: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(8,12,16,.7); transform: translate(-50%,-50%) rotate(45deg); }
   #hitmarker::after { transform: translate(-50%,-50%) rotate(-45deg); }
   #hitmarker.show { animation: hitpop .22s ease-out; }
   #hitmarker[data-part="head"]::before, #hitmarker[data-part="head"]::after { background: #ffd34d; }
@@ -71,7 +72,7 @@
   .row { margin: 9px 0; }
   .row label { display: flex; justify-content: space-between; color: var(--dim); margin-bottom: 4px; }
   .row input[type=range] { width: 100%; accent-color: #ffb257; }
-  .hint { color: #5f6b78; font-size: 11px; line-height: 1.7; margin-top: 10px; }
+  .hint { color: var(--faint); font-size: 11px; line-height: 1.7; margin-top: 10px; }
 
   /* ---------- 摆位面板 ---------- */
   .tgroup { color: var(--accent); letter-spacing: .08em; font-size: 12px; margin: 12px 0 6px; display: flex; align-items: center; justify-content: space-between; }
@@ -82,7 +83,7 @@
   .tval { flex: 0 0 auto; min-width: 64px; font-variant-numeric: tabular-nums; color: var(--ink); }
   .tval input { width: 100%; min-width: 64px; box-sizing: border-box; background: #1b232c; border: 1px solid var(--line); color: var(--ink);
     border-radius: 5px; padding: 3px 5px; font-size: 12px; font-variant-numeric: tabular-nums; }
-  .tdef { flex: 1 1 auto; min-width: 0; color: #5f6b78; font-size: 11px; text-align: right; }
+  .tdef { flex: 1 1 auto; min-width: 0; color: var(--faint); font-size: 11px; text-align: right; }
   .tsrc { flex: 0 0 auto; }
   .treset { flex: 0 0 auto; background: #1b232c; border: 1px solid var(--line); color: var(--dim); border-radius: 5px;
     width: 22px; height: 22px; cursor: pointer; }
@@ -97,14 +98,14 @@
   .tbtns button:hover { border-color: var(--accent); }
   #exp-out { width: 100%; background: #141a21; border: 1px solid var(--line); color: var(--ink);
     border-radius: 6px; padding: 8px; font-size: 11px; font-family: ui-monospace, monospace; resize: vertical; }
-  .thint { color: #5f6b78; font-size: 11px; line-height: 1.6; margin-top: 6px; overflow-wrap: anywhere; }
+  .thint { color: var(--faint); font-size: 11px; line-height: 1.6; margin-top: 6px; overflow-wrap: anywhere; }
   .trow input:disabled, .treset:disabled { opacity: 0.38; cursor: not-allowed; }
   .tval { font-variant-numeric: tabular-nums; color: var(--ink); }
   .tval select { background: #1b232c; border: 1px solid var(--line); color: var(--ink); border-radius: 5px; padding: 3px 5px; font-size: 12px; }
   .tsrc { font-size: 10px; min-width: 38px; text-align: center; border-radius: 4px; padding: 1px 5px; }
   .src-url { color: #ffb257; }
   .src-saved { color: #7fc98a; }
-  .src-def { color: #5f6b78; }
+  .src-def { color: var(--faint); }
   .tbtns button.armed { border-color: #ffb257; color: #ffb257; }
   .ads-status { display: flex; align-items: center; gap: 7px; margin: 0 0 10px; color: var(--dim); font-size: 12px; user-select: none; }
   .ads-dot { width: 8px; height: 8px; border-radius: 50%; background: #5f6b78; }

@@ -105,7 +105,8 @@ export class Feedback {
     for (let i = this.tracers.length - 1; i >= 0; i -= 1) {
       const t = this.tracers[i];
       t.life -= dtReal;
-      t.line.material.opacity = Math.max(0, t.life / 0.12) * 0.55;
+      const k = Math.max(0, t.life / 0.12);
+      t.line.material.opacity = 0.55 * k * k;
       if (t.life <= 0) {
         this.world.remove(t.line);
         t.line.geometry.dispose(); t.line.material.dispose();

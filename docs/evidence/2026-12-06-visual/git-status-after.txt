@@ -1,0 +1,12 @@
+ M docs/evidence/2026-12-06-notch-center/ads-1280x720.png
+ M docs/evidence/2026-12-06-notch-center/ads-1440x900.png
+ M docs/evidence/2026-12-06-notch-center/ads-1920x1080.png
+ M index.html
+ M metrics/latest.json
+ M src/feedback.js
+ M src/main.js
+ M tools/smoke.mjs
+?? .probe-profile/
+?? docs/evidence/2026-12-06-notch-center/wip-geometry-anchor.patch
+?? docs/evidence/2026-12-06-visual/
+?? tools/baseline-shots.mjs

@@ -184,7 +184,7 @@ async function boot() {
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 
-  const grid = new THREE.GridHelper(80, 80, 0x2b3540, 0x1f262e);
+  const grid = new THREE.GridHelper(80, 80, 0x2b3540, 0x2a333d);
   grid.position.y = 0.003;
   scene.add(grid);
 
