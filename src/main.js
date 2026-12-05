@@ -333,6 +333,21 @@ async function boot() {
 
   let burstStart = null, burstHits = 0;
 
+  // 与渲染路径同一套相机姿态公式：由当前累积 yaw/pitch + 本帧 recoil/震动偏移写相机。
+  // 开火前强制同步一次，避免 fireRound 读到上一帧残留的相机四元数/位置；
+  // 只在真正开火时调用，不进每帧热路径（不额外每帧算一遍）。
+  function syncCameraPose() {
+    const recoilPitchRad = recoil.cameraPitchDeg * DEG;
+    const recoilYawRad = recoil.cameraYawDeg * DEG;
+    camera.rotation.order = 'YXZ';
+    camera.rotation.set(
+      pitch + recoilPitchRad * 0.35 + shakePitch * DEG * 0.05,
+      yaw + recoilYawRad * 0.35 + shakeYaw * DEG * 0.05,
+      0,
+    );
+    camera.position.copy(eye);
+  }
+
   function fireRound() {
     metrics.shots += 1;
     if (burstStart === null) { burstStart = performance.now(); burstHits = 0; }
@@ -382,6 +397,8 @@ async function boot() {
         vmState.kickRotV += k.kickRotDeg * 60;
         shakeVX += (Math.random() * 2 - 1) * cfg.camera.shakeAmpDeg * 40;
         shakeVY += cfg.camera.shakeAmpDeg * 40;
+        // 开火前用当前累积朝向强制同步一次相机姿态，弹道方向/起点不带上一帧残留
+        syncCameraPose();
         // 先按当前 bloom 读锥角打这一枪，再把本发膨胀记到下一发（首发不被本发污染）
         fireRound();
         spread.onShot();
@@ -510,11 +527,7 @@ async function boot() {
 
     fovPunch = Math.max(0, fovPunch - dtReal * 90);
 
-    const recoilPitchRad = recoil.cameraPitchDeg * DEG;
-    const recoilYawRad = recoil.cameraYawDeg * DEG;
-    camera.rotation.order = 'YXZ';
-    camera.rotation.set(pitch + recoilPitchRad * 0.35 + shakePitch * DEG * 0.05, yaw + recoilYawRad * 0.35 + shakeYaw * DEG * 0.05, 0);
-    camera.position.copy(eye);
+    syncCameraPose();
 
     // 构图预览：强制拉满/拉零 ads 进度，仅影响 viewmodel 构图与相机 FOV，不改武器状态机
     const previewAds = cfg.adsPreview ? 1 : (cfg.hipPreview ? 0 : weapon.adsProgress);
