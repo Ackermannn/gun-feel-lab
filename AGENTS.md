@@ -2,6 +2,8 @@
 
 给接手的 AI / 开发者：**读完这一页就够开工，不要全仓扫描。** 需要更早的决策与取证记录，走 git 历史（末尾有索引）。
 
+> **EN (short):** This file is the handoff note for the next AI agent or developer — file map, architectural invariants, known traps, open issues, working rules. Chinese only on purpose: it is an internal note, and the user-facing docs are bilingual (`README.md` / `README.zh-CN.md`). Code is MIT; the weapon model is third-party and not included.
+
 ## 项目一句话
 
 一把 M4A1 + 一个靶场，只研究射击手感。不是完整 FPS：无关卡、无敌人 AI、无联网。

@@ -1,124 +1,132 @@
 # gun-feel-lab
 
-一把 M4A1，一个靶场，只研究一件事：**射击手感**。
+**English** · [简体中文](README.zh-CN.md)
 
-不是完整 FPS——没有关卡、没有敌人 AI、没有联网。目标是把「开枪那一下」拆开：后坐、枪声、命中反馈、镜头反馈、移动对枪法的影响，做成**可调参数 + 可验证指标**的实验台。
+One M4A1, one shooting range, and a single question: **how does it feel to pull the trigger?**
 
-在线试玩：<https://ackermannn.github.io/gun-feel-lab/>
+Not a full FPS — no levels, no enemy AI, no networking. The goal is to take "the moment you fire" apart — recoil, gunshot, hit feedback, camera response, how movement affects aim — and turn it into a lab bench with tunable parameters and measurable output.
 
-## 特点
+Live demo: <https://ackermannn.github.io/gun-feel-lab/>
 
-- **零依赖、零构建**：纯 ES module + 本地 three.js，`node serve.js` 就能跑，改完刷新即见
-- **参数全外置**：射速、散布、后坐、移动、摆位集中在 `config/weapon.config.json`，另有面板（P 键）实时调
-- **可验证**：`npm run sim` 出一组逻辑基线数字，冒烟脚本与同机位截图门禁兜底
-- **手感四层落地**：点射准连射散、后坐有段落、命中反馈清晰、移动真实改变精度
-- **程序化音效**：枪声、命中、换弹、靶倒全部 WebAudio 合成，不含任何音频素材
+## Highlights
 
-## 快速开始
+- **Zero dependencies, zero build step** — plain ES modules plus a locally vendored three.js. `node serve.js`, refresh, done.
+- **Everything is a parameter** — rate of fire, spread, recoil, movement and viewmodel placement live in `config/weapon.config.json`, with a live tuning panel on top (press `P`).
+- **Verifiable by design** — `npm run sim` prints a fixed set of baseline numbers; a smoke test and same-viewport screenshot diffs keep them honest.
+- **Four layers of feel** — tap-fire is accurate, sustained fire drifts, recoil has readable phases, and movement genuinely costs you accuracy.
+- **Fully procedural audio** — gunshot, impacts, reloads and target falls are synthesised with WebAudio. No audio assets, no licensing baggage.
+
+## Quick start
 
 ```bash
-# 1. 拉枪模（不入库，见「模型」一节）
+# 1. Fetch the weapon model (not committed, see "Model")
 bash tools/fetch-model.sh
 
-# 2. 起静态服务
-npm start            # 等价 node serve.js 8080
+# 2. Serve it
+npm start            # same as: node serve.js 8080
 
-# 3. 打开
+# 3. Open
 open http://127.0.0.1:8080/
 ```
 
-**必须走 http。** 双击 `index.html` 打不开：模型和配置走 `fetch`，`file://` 会被 CORS 拦。
+**Serve over HTTP.** Double-clicking `index.html` will not work: the model and config are loaded via `fetch`, and `file://` is blocked by CORS.
 
-## 操作
+## Controls
 
-| 键 | 作用 |
+| Input | Action |
 | --- | --- |
-| 左键 | 射击（全自动，按住连发；冲刺 / 换弹状态下不能开火） |
-| 右键 | 开镜（`timing.adsMs` 240ms，默认 hold 模式） |
-| WASD | 前后左右移动 |
-| Shift | 冲刺（仅未开镜、未开火时进入，`sprintOutMs` 300ms 出枪） |
-| R | 换弹（2.1s，空仓 2.4s） |
-| P | 开合摆位面板（拖动即时生效，`?panel=1` 开场即展开） |
-| F2 | 导出运行期指标 `metrics.json` |
+| Left mouse | Fire (full auto, hold to spray; disabled while sprinting or reloading) |
+| Right mouse | Aim down sights (240 ms, hold-to-aim by default) |
+| WASD | Move |
+| Shift | Sprint (only from idle with no aim/fire; 300 ms to bring the gun back up) |
+| R | Reload (2.1 s, 2.4 s on empty) |
+| P | Toggle the tuning panel (`?panel=1` opens it on load) |
+| F2 | Export runtime metrics as `metrics.json` |
 
-移动与射击是耦合的：开镜时移速按 `adsSpeedK 0.55` 折减；归一化速度 `speed01` 会加大开火散布、撑大准心环、放大枪身 bob——走得越快散得越开。
+Movement and shooting are coupled. ADS scales walk speed by `adsSpeedK 0.55`; normalized speed `speed01` widens the spread cone, grows the crosshair ring and amplifies weapon bob — the faster you move, the wider you shoot.
 
-## 靶场
+## The range
 
-五个靶：`t5 / t10 / t15` 静止方靶（0.70m），`t20` 左右横移（±2.4m @0.55Hz），`t25` 只露头（0.372m，两发头）。
+Five targets: `t5 / t10 / t15` are static 0.70 m boards, `t20` strafes ±2.4 m at 0.55 Hz, `t25` is a head-only 0.372 m board (two headshots).
 
-每靶独立累计伤害（body 34 / head 60），血量 `range.down.hp = 90`；打空后绕底边翻倒，躺 3.6s 自动起身。倒地期间不参与命中判定，子弹由 `applyHit` 兜底吸收。
+Each target accumulates damage independently (body 34 / head 60) against `range.down.hp = 90`. A downed target tips over about its base, lies there for 3.6 s, then stands back up. While down it is excluded from hit detection; incoming rounds are absorbed by `applyHit`.
 
-## 参数与调试
+## Configuration and debugging
 
-| 入口 | 用途 |
+| Entry point | Purpose |
 | --- | --- |
-| `config/weapon.config.json` | 全部手感默认值 |
-| `config/recoil-pattern.json` | 30 发后坐图案 |
-| 面板（P） | 实时调摆位、FOV、sway/bob、后坐、靶参数，可导出 URL 与 JSON |
-| URL 查询串 | 临时覆盖单个参数，如 `?k=1.4&adsx=-0.0563&amb=12&panel=1` |
+| `config/weapon.config.json` | All default feel parameters |
+| `config/recoil-pattern.json` | 30-round recoil pattern (degrees) |
+| Panel (`P`) | Live tuning of placement, FOV, sway/bob, recoil and target behaviour; exports URL and JSON |
+| URL query string | One-off overrides, e.g. `?k=1.4&adsx=-0.0563&amb=12&panel=1` |
 
-参数优先级固定为 **URL > localStorage 存档 > config 默认值**，每个控件旁标出来源。
+Precedence is always **URL > localStorage > config default**, and every control in the panel shows which layer its current value came from.
 
-## 架构
+## Architecture
 
-- **固定步长 1/120**：位移、后坐、散布、状态机走逻辑步，视觉量（bob / sway / shake）走真实时间——低帧率下玩法不变慢。
-- **双相机渲染**：世界相机（FOV 90/80）与 viewmodel 相机（FOV 49，near 0.01）分开，`clearDepth()` 后单独画枪。枪不吃世界雾，也不插进墙里。
-- **后坐拆两路**：`patternShare 0.55` 的图案落到准心上（需要压枪），其余进弹簧只做视觉冲击，快速回位。这是「顶手但不毁枪法」的关键。
-- **速度回灌**：`speed01` 同时进散布、准心环和 bob，移动不是独立画面反馈，而是直接改变开枪精度。
+- **Fixed timestep at 1/120 s** — movement, recoil, spread and the weapon state machine run on logic steps; visual quantities (bob, sway, shake) run on real time. Low frame rates slow the picture, not the gameplay.
+- **Two cameras** — the world renders at FOV 90/80; the viewmodel renders separately at FOV 49, near 0.01, after `clearDepth()`. The gun never clips into walls and never takes the world fog.
+- **Recoil split in two** — `patternShare 0.55` of the pattern lands on the crosshair (you have to pull down), the rest drives a visual spring that snaps back fast. That is what makes it kick without wrecking aim.
+- **Speed feeds back** — `speed01` drives spread, the crosshair ring and bob simultaneously. Movement is not a cosmetic effect; it changes where your bullets go.
 
-## 目录结构
+## Project layout
 
 ```
-index.html                  页面 + HUD + importmap（three 走本地 vendor）
-serve.js                    零依赖静态服务器
-src/tuning.js               配置 hydrate（Node 与浏览器共用）
-src/main.js                 主循环、移动、双相机渲染、指标采集、__lab 验收接口
-src/weapon-fsm.js           状态机 idle / ads / sprint / reload（纯逻辑）
-src/ballistics.js           散布模型、圆锥采样、射线-AABB、部位伤害
-src/recoil.js               后坐图案 + 弹簧回位 + 准心真实偏移
-src/targets.js              五个靶 + 横移 + 击倒/起身状态机
-src/feedback.js             命中标记、hitstop、枪口焰、弹壳、曳光
-src/audio.js                WebAudio 程序化音效
-src/weapon-model.js         glb 载入、量尺寸、转枪口、AnimationMixer
-src/arms-pose.js            手臂蒙皮显隐与枢轴局部变换
-src/panel.js                注册表驱动的实时调参面板
-tools/                      跑分（sim）、冒烟（smoke）、CDP 验收、基线截图、模型检查
-config/                     全部参数
-metrics/                    跑分与基线产物
-vendor/                     three.js（本地内置，勿改）
+index.html                  page + HUD + importmap (three.js from local vendor)
+serve.js                    dependency-free static server
+src/tuning.js               config hydration, shared by Node and the browser
+src/main.js                 main loop, movement, dual-camera render, metrics, __lab test hooks
+src/weapon-fsm.js           state machine: idle / ads / sprint / reload (pure logic)
+src/ballistics.js           spread model, cone sampling, ray-AABB, hit zones
+src/recoil.js               recoil pattern + spring recovery + real crosshair offset
+src/targets.js              five targets, strafing, knockdown/stand-up state machine
+src/feedback.js             hit markers, hitstop, muzzle flash, casings, tracers
+src/audio.js                procedural WebAudio sound
+src/weapon-model.js         glb loading, measuring, muzzle alignment, AnimationMixer
+src/arms-pose.js            arm skinning visibility and pivot transforms
+src/panel.js                descriptor-driven live tuning panel
+tools/                      sim, smoke test, CDP acceptance, baseline shots, glb inspection
+config/                     all parameters
+metrics/                    benchmark and baseline output
+vendor/                     three.js (local, do not edit)
 ```
 
-## 验证
+## Verification
 
-| 命令 | 作用 |
+| Command | What it does |
 | --- | --- |
-| `npm run sim` | 无头六项跑分，输出 `metrics/latest.json` |
-| `node tools/smoke.mjs` | 冒烟：自起服务 + headless Chromium，两档存档各跑一遍断言 |
-| `node tools/baseline-shots.mjs --capture\|--check` | 同机位基线截图 + 像素差自比 |
-| `node tools/cdp-lab.mjs [port]` | 连真机 Chrome/Edge 走完整验收并出截图 |
+| `npm run sim` | Headless six-metric benchmark, writes `metrics/latest.json` |
+| `node tools/smoke.mjs` | Boots a server plus headless Chromium, runs assertions against two save states |
+| `node tools/baseline-shots.mjs --capture\|--check` | Same-viewport baseline screenshots and pixel diffs |
+| `node tools/cdp-lab.mjs [port]` | Full acceptance run against a real Chrome/Edge over CDP |
 
-当前逻辑基线（rpm 720）：开镜 **241ms**，首发 σ **0.075°**，10m 胸靶 **3 发 / 250ms**，25m 头靶 **2 发 / 167ms**，前 10 发横漂 **7%**，30 发末态 **0.89° 竖 / 0.47° 横**。
+Current logic baseline (rpm 720): ADS **241 ms**, first-shot σ **0.075°**, 10 m body target **3 rounds / 250 ms**, 25 m head target **2 rounds / 167 ms**, first-10-round drift **7%**, end-of-mag offset **0.89° vertical / 0.47° horizontal**.
 
-改 `rpm`、`spread`、`recoil` 之后必须重跑 sim 对账，否则上面的数字作废。
+Change `rpm`, `spread` or `recoil` and you must re-run sim, or those numbers are stale.
 
-## 已知限制
+## Known limitations
 
-- **走位无碰撞**：只有 `boundsX / boundsZ` 边界钳制，可以穿过靶子和场景物体
-- **命中判定是 AABB**：射线打包围盒，打靶纸边缘会有一点误差
-- **无阴影、无后处理、无子弹下坠**：靶场都在 30m 内，弹道近似直线
-- **手臂是低模**：骨架不做 IK，掌心钉锚点会把上臂拉直，观感反而更差，故未内置
-- **云主机只能验逻辑层**：无头环境约 1fps（SwiftShader 软渲染），画面与帧率必须在有独显的机器上看
+- **No collision** — movement is clamped to `boundsX / boundsZ` only; you can walk through targets and scenery.
+- **Hit detection is AABB** — rays test bounding boxes, so edge hits on the paper are slightly off.
+- **No shadows, no post-processing, no bullet drop** — every target is inside 30 m, so ballistics are effectively straight lines.
+- **The arms are low-poly** — no IK on the rig; pinning palms to the grip anchors straightens the upper arm and looks worse, so it is not built in.
+- **The cloud box only validates logic** — headless SwiftShader runs at about 1 fps, so visuals and frame rate have to be checked on a machine with a real GPU.
 
-## 模型
+## Model
 
-`assets/weapon.glb` 来自开源 Godot 项目 [`skyelynwaddell/vector0-godot`](https://github.com/skyelynwaddell/vector0-godot) 的 `blender/arms_m4a1.glb`：8.9k 面、42 根骨骼，自带 `Idle / Shoot / Reload / Run / Switch` 五条第一人称动画。
+`assets/weapon.glb` comes from the open-source Godot project [`skyelynwaddell/vector0-godot`](https://github.com/skyelynwaddell/vector0-godot) (`blender/arms_m4a1.glb`): 8.9k triangles, 42 bones, with `Idle / Shoot / Reload / Run / Switch` first-person clips.
 
-**它没有明确许可证**，属玩家社区粉丝重制资产。因此模型本体不入库，只提供 `tools/fetch-model.sh` 拉取，且仅用于本地自娱，不要公开分发或商用。
+**It carries no explicit license** — it is a fan-made reconstruction of a COD/EFT-style M4A1. The model is therefore not committed, only fetched by `tools/fetch-model.sh`, and is meant for local, non-commercial use only.
 
-想换枪：任意 `glb` 丢进 `assets/weapon.glb` 即可，`weapon-model.js` 会自动量尺寸、判枪口朝向、缩放到 `viewmodel.gunLength`；动画名对不上就在 config 的 `anim` 段改映射。
+Swapping guns: drop any `glb` at `assets/weapon.glb`. `weapon-model.js` measures it, detects the muzzle direction and scales it to `viewmodel.gunLength`; if the clip names differ, remap them in the `anim` section of the config.
 
-## 文档
+## License
 
-- `AGENTS.md` —— 给接手的 AI / 开发者看的最小上下文：文件地图、架构不变量、已知坑、待修清单、协作规矩
-- 完整历史档案（项目决策、问题台账、取证记录）在 git 历史：`git show 7d7bb61:README.md`
+Code is released under the [MIT License](LICENSE).
+
+**Third-party assets are excluded.** The weapon model has no explicit license, is not distributed in this repository, and is not covered by the MIT grant.
+
+## Docs
+
+- [`AGENTS.md`](AGENTS.md) — minimal context for an incoming AI or developer: file map, architectural invariants, known traps, open issues, working rules
+- The full historical archive (design decisions, issue ledger, evidence) lives in git history: `git show 7d7bb61:README.md`
