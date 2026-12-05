@@ -25,7 +25,7 @@
     "recoverDegPerSec": 1.0
   },
   "recoil": {
-    "patternShare": 0.45,
+    "patternShare": 0.55,
     "aimRecoverTauSec": 1.6,
     "jitterDeg": 0.06,
     "stiffness": 120,
