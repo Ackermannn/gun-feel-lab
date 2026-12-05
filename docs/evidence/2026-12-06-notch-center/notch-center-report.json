@@ -1,0 +1,701 @@
+{
+  "when": "2026-12-05T20:09:23.436Z",
+  "probeVersion": "v2-live-matrices",
+  "ruler": "ADS 完成态；缺口中心=左右立柱屏幕投影中点；真实 vmCamera 矩阵投影；1440×900 欧氏偏差 ≤1px，垂直另守屏高 1% 红线",
+  "viewports": [
+    {
+      "w": 1440,
+      "h": 900,
+      "tag": "900"
+    },
+    {
+      "w": 1280,
+      "h": 720,
+      "tag": "720"
+    },
+    {
+      "w": 1920,
+      "h": 1080,
+      "tag": "1080"
+    }
+  ],
+  "ads900": {
+    "aimSource": "notch-center",
+    "clusterCount": 3,
+    "view": {
+      "w": 1440,
+      "h": 900
+    },
+    "camera": {
+      "fov": 49,
+      "aspect": 1.6
+    },
+    "local": {
+      "center": [
+        -0.0543,
+        0.0988,
+        0.6242
+      ],
+      "left": [
+        -0.0645,
+        0.0989,
+        0.6233
+      ],
+      "right": [
+        -0.0441,
+        0.0987,
+        0.6252
+      ]
+    },
+    "screen": {
+      "C": {
+        "u": 0.5159,
+        "v": 1.5848,
+        "world": {
+          "x": 0.0012,
+          "y": -0.0527,
+          "z": -0.0533
+        }
+      },
+      "L": {
+        "u": 0.3844,
+        "v": 1.5855,
+        "world": {
+          "x": -0.009,
+          "y": -0.0527,
+          "z": -0.0533
+        }
+      },
+      "R": {
+        "u": 0.6471,
+        "v": 1.584,
+        "world": {
+          "x": 0.0114,
+          "y": -0.0527,
+          "z": -0.0533
+        }
+      }
+    },
+    "gapWidthPctW": 26.27,
+    "pillarMid": {
+      "u": 0.5158,
+      "v": 1.5848,
+      "dxPx": 22.68,
+      "dyPx": 976.275,
+      "distPx": 976.538
+    },
+    "rootPos": [
+      -0.0037,
+      -0.1181,
+      -0.6842
+    ],
+    "cfg": {
+      "eyeRelief": 0.06,
+      "adsPos": [
+        -0.058,
+        -0.02,
+        0
+      ],
+      "adsRot": [
+        0.0524,
+        0.096,
+        0.0087
+      ],
+      "vmFov": 49,
+      "modelScaleK": 1.72,
+      "hipPos": [
+        0.13,
+        -0.155,
+        -0.695
+      ]
+    }
+  },
+  "shot900": "docs/evidence/2026-12-06-notch-center/ads-1440x900.png",
+  "ads720": {
+    "aimSource": "notch-center",
+    "clusterCount": 3,
+    "view": {
+      "w": 1280,
+      "h": 720
+    },
+    "camera": {
+      "fov": 49,
+      "aspect": 1.7778
+    },
+    "local": {
+      "center": [
+        -0.0543,
+        0.0988,
+        0.6242
+      ],
+      "left": [
+        -0.0645,
+        0.0989,
+        0.6233
+      ],
+      "right": [
+        -0.0441,
+        0.0987,
+        0.6252
+      ]
+    },
+    "screen": {
+      "C": {
+        "u": 0.5143,
+        "v": 1.5843,
+        "world": {
+          "x": 0.0012,
+          "y": -0.0527,
+          "z": -0.0533
+        }
+      },
+      "L": {
+        "u": 0.396,
+        "v": 1.5851,
+        "world": {
+          "x": -0.009,
+          "y": -0.0527,
+          "z": -0.0533
+        }
+      },
+      "R": {
+        "u": 0.6324,
+        "v": 1.5836,
+        "world": {
+          "x": 0.0114,
+          "y": -0.0527,
+          "z": -0.0533
+        }
+      }
+    },
+    "gapWidthPctW": 23.64,
+    "pillarMid": {
+      "u": 0.5142,
+      "v": 1.5843,
+      "dxPx": 18.176,
+      "dyPx": 780.732,
+      "distPx": 780.944
+    },
+    "rootPos": [
+      -0.0037,
+      -0.1181,
+      -0.6842
+    ],
+    "cfg": {
+      "eyeRelief": 0.06,
+      "adsPos": [
+        -0.058,
+        -0.02,
+        0
+      ],
+      "adsRot": [
+        0.0524,
+        0.096,
+        0.0087
+      ],
+      "vmFov": 49,
+      "modelScaleK": 1.72,
+      "hipPos": [
+        0.13,
+        -0.155,
+        -0.695
+      ]
+    }
+  },
+  "shot720": "docs/evidence/2026-12-06-notch-center/ads-1280x720.png",
+  "ads1080": {
+    "aimSource": "notch-center",
+    "clusterCount": 3,
+    "view": {
+      "w": 1920,
+      "h": 1080
+    },
+    "camera": {
+      "fov": 49,
+      "aspect": 1.7778
+    },
+    "local": {
+      "center": [
+        -0.0543,
+        0.0988,
+        0.6242
+      ],
+      "left": [
+        -0.0645,
+        0.0989,
+        0.6233
+      ],
+      "right": [
+        -0.0441,
+        0.0987,
+        0.6252
+      ]
+    },
+    "screen": {
+      "C": {
+        "u": 0.5143,
+        "v": 1.5876,
+        "world": {
+          "x": 0.0012,
+          "y": -0.0528,
+          "z": -0.0533
+        }
+      },
+      "L": {
+        "u": 0.396,
+        "v": 1.5883,
+        "world": {
+          "x": -0.009,
+          "y": -0.0528,
+          "z": -0.0533
+        }
+      },
+      "R": {
+        "u": 0.6324,
+        "v": 1.5868,
+        "world": {
+          "x": 0.0114,
+          "y": -0.0528,
+          "z": -0.0533
+        }
+      }
+    },
+    "gapWidthPctW": 23.64,
+    "pillarMid": {
+      "u": 0.5142,
+      "v": 1.5876,
+      "dxPx": 27.264,
+      "dyPx": 1174.554,
+      "distPx": 1174.87
+    },
+    "rootPos": [
+      -0.0037,
+      -0.1182,
+      -0.6842
+    ],
+    "cfg": {
+      "eyeRelief": 0.06,
+      "adsPos": [
+        -0.058,
+        -0.02,
+        0
+      ],
+      "adsRot": [
+        0.0524,
+        0.096,
+        0.0087
+      ],
+      "vmFov": 49,
+      "modelScaleK": 1.72,
+      "hipPos": [
+        0.13,
+        -0.155,
+        -0.695
+      ]
+    }
+  },
+  "shot1080": "docs/evidence/2026-12-06-notch-center/ads-1920x1080.png",
+  "sweep": [
+    {
+      "requested": 0.06,
+      "readback": 0.06,
+      "writeMatchesReadback": true,
+      "gapWidthPctW": 26.27,
+      "pillarMidDxPx": 22.68,
+      "pillarMidDyPx": 973.575,
+      "pillarMidDistPx": 973.839,
+      "aimWz": -0.0533,
+      "adsProgress": 1,
+      "frames": 8,
+      "framesBefore": 6,
+      "converged": true,
+      "expectRootZ": -0.6842,
+      "rootZ": -0.6842
+    },
+    {
+      "requested": 0.09,
+      "readback": 0.09,
+      "writeMatchesReadback": true,
+      "gapWidthPctW": 16.81,
+      "pillarMidDxPx": 14.616,
+      "pillarMidDyPx": 620.325,
+      "pillarMidDistPx": 620.497,
+      "aimWz": -0.0833,
+      "adsProgress": 1,
+      "frames": 10,
+      "framesBefore": 8,
+      "converged": true,
+      "expectRootZ": -0.7142,
+      "rootZ": -0.7142
+    },
+    {
+      "requested": 0.117,
+      "readback": 0.117,
+      "writeMatchesReadback": true,
+      "gapWidthPctW": 12.69,
+      "pillarMidDxPx": 11.016,
+      "pillarMidDyPx": 467.19,
+      "pillarMidDistPx": 467.32,
+      "aimWz": -0.1103,
+      "adsProgress": 1,
+      "frames": 12,
+      "framesBefore": 10,
+      "converged": true,
+      "expectRootZ": -0.7412,
+      "rootZ": -0.7412
+    },
+    {
+      "requested": 0.16,
+      "readback": 0.16,
+      "writeMatchesReadback": true,
+      "gapWidthPctW": 9.14,
+      "pillarMidDxPx": 7.92,
+      "pillarMidDyPx": 335.34,
+      "pillarMidDistPx": 335.434,
+      "aimWz": -0.1533,
+      "adsProgress": 1,
+      "frames": 14,
+      "framesBefore": 12,
+      "converged": true,
+      "expectRootZ": -0.7842,
+      "rootZ": -0.7842
+    },
+    {
+      "requested": 0.2,
+      "readback": 0.2,
+      "writeMatchesReadback": true,
+      "gapWidthPctW": 7.25,
+      "pillarMidDxPx": 6.264,
+      "pillarMidDyPx": 265.635,
+      "pillarMidDistPx": 265.709,
+      "aimWz": -0.1933,
+      "adsProgress": 1,
+      "frames": 16,
+      "framesBefore": 14,
+      "converged": true,
+      "expectRootZ": -0.8242,
+      "rootZ": -0.8242
+    },
+    {
+      "requested": 0.24,
+      "readback": 0.24,
+      "writeMatchesReadback": true,
+      "gapWidthPctW": 6,
+      "pillarMidDxPx": 5.184,
+      "pillarMidDyPx": 220.095,
+      "pillarMidDistPx": 220.156,
+      "aimWz": -0.2333,
+      "adsProgress": 1,
+      "frames": 18,
+      "framesBefore": 16,
+      "converged": true,
+      "expectRootZ": -0.8642,
+      "rootZ": -0.8642
+    }
+  ],
+  "legacySave": {
+    "cfgAfterLoad": {
+      "keys": [
+        "hipPos",
+        "hipRot",
+        "adsPos",
+        "eyeRelief",
+        "adsRot",
+        "vmFov",
+        "showArms",
+        "swayPosGain",
+        "swayRotGain",
+        "maxSwayPos",
+        "maxSwayRotDeg",
+        "bobAmp",
+        "bobFreq",
+        "kickBack",
+        "kickRotDeg",
+        "adsStabilityK",
+        "sprintRot",
+        "gunLength",
+        "modelScaleK",
+        "armsOffset",
+        "armsScale",
+        "armsRot",
+        "showDbg"
+      ],
+      "eyeRelief": 0.06,
+      "adsPos": [
+        0.028,
+        0,
+        0
+      ],
+      "modelScaleK": 1.62,
+      "hipPos": [
+        0.13,
+        -0.155,
+        -0.735
+      ]
+    },
+    "measured": {
+      "aimSource": "notch-center",
+      "clusterCount": 3,
+      "view": {
+        "w": 1440,
+        "h": 900
+      },
+      "camera": {
+        "fov": 49,
+        "aspect": 1.6
+      },
+      "local": {
+        "center": [
+          -0.0511,
+          0.0931,
+          0.588
+        ],
+        "left": [
+          -0.0607,
+          0.0932,
+          0.5871
+        ],
+        "right": [
+          -0.0416,
+          0.093,
+          0.5888
+        ]
+      },
+      "screen": {
+        "C": {
+          "u": 1.3163,
+          "v": 2.0867,
+          "world": {
+            "x": 0.0608,
+            "y": -0.0738,
+            "z": -0.0511
+          }
+        },
+        "L": {
+          "u": 1.1827,
+          "v": 2.0809,
+          "world": {
+            "x": 0.0512,
+            "y": -0.0741,
+            "z": -0.0514
+          }
+        },
+        "R": {
+          "u": 1.4516,
+          "v": 2.0926,
+          "world": {
+            "x": 0.0704,
+            "y": -0.0736,
+            "z": -0.0507
+          }
+        }
+      },
+      "gapWidthPctW": 26.89,
+      "pillarMid": {
+        "u": 1.3172,
+        "v": 2.0868,
+        "dxPx": 1176.696,
+        "dyPx": 1428.075,
+        "distPx": 1850.409
+      },
+      "rootPos": [
+        0.0791,
+        -0.0925,
+        -0.648
+      ],
+      "cfg": {
+        "eyeRelief": 0.06,
+        "adsPos": [
+          0.028,
+          0,
+          0
+        ],
+        "adsRot": [
+          0.12217304763960307,
+          0.061086523819801536,
+          0.03490658503988659
+        ],
+        "vmFov": 49,
+        "modelScaleK": 1.62,
+        "hipPos": [
+          0.13,
+          -0.155,
+          -0.735
+        ]
+      }
+    }
+  },
+  "legacyUrl": {
+    "cfgAfterLoad": {
+      "eyeRelief": 0.06,
+      "adsPos": [
+        -0.058,
+        -0.02,
+        0
+      ]
+    },
+    "measured": {
+      "aimSource": "notch-center",
+      "clusterCount": 3,
+      "view": {
+        "w": 1440,
+        "h": 900
+      },
+      "camera": {
+        "fov": 49,
+        "aspect": 1.6
+      },
+      "local": {
+        "center": [
+          -0.0543,
+          0.0988,
+          0.6242
+        ],
+        "left": [
+          -0.0645,
+          0.0989,
+          0.6233
+        ],
+        "right": [
+          -0.0441,
+          0.0987,
+          0.6252
+        ]
+      },
+      "screen": {
+        "C": {
+          "u": 0.5159,
+          "v": 1.5867,
+          "world": {
+            "x": 0.0012,
+            "y": -0.0528,
+            "z": -0.0533
+          }
+        },
+        "L": {
+          "u": 0.3844,
+          "v": 1.5875,
+          "world": {
+            "x": -0.009,
+            "y": -0.0528,
+            "z": -0.0533
+          }
+        },
+        "R": {
+          "u": 0.6471,
+          "v": 1.586,
+          "world": {
+            "x": 0.0114,
+            "y": -0.0528,
+            "z": -0.0533
+          }
+        }
+      },
+      "gapWidthPctW": 26.27,
+      "pillarMid": {
+        "u": 0.5158,
+        "v": 1.5867,
+        "dxPx": 22.68,
+        "dyPx": 978.075,
+        "distPx": 978.338
+      },
+      "rootPos": [
+        -0.0037,
+        -0.1182,
+        -0.6842
+      ],
+      "cfg": {
+        "eyeRelief": 0.06,
+        "adsPos": [
+          -0.058,
+          -0.02,
+          0
+        ],
+        "adsRot": [
+          0.0524,
+          0.096,
+          0.0087
+        ],
+        "vmFov": 49,
+        "modelScaleK": 1.72,
+        "hipPos": [
+          0.13,
+          -0.155,
+          -0.695
+        ]
+      }
+    }
+  },
+  "verdict": {
+    "ruler": "1440×900 缺口中心欧氏偏差 ≤1px；垂直另守屏高 1% 红线",
+    "defaultGapPct": 26.27,
+    "defaultGapInTolerance6to10": false,
+    "notchSource": "notch-center",
+    "midpoint900": {
+      "u": 0.5158,
+      "v": 1.5848,
+      "dxPx": 22.68,
+      "dyPx": 976.275,
+      "distPx": 976.538
+    },
+    "within1px900": false,
+    "verticalRedLinePx900": 9,
+    "verticalClearRedLine900": false,
+    "midpoint720": {
+      "u": 0.5142,
+      "v": 1.5843,
+      "dxPx": 18.176,
+      "dyPx": 780.732,
+      "distPx": 780.944
+    },
+    "midpoint1080": {
+      "u": 0.5142,
+      "v": 1.5876,
+      "dxPx": 27.264,
+      "dyPx": 1174.554,
+      "distPx": 1174.87
+    },
+    "sweepMonotonic": true,
+    "sweepAllConverged": true,
+    "sweepAllWriteMatchesReadback": true,
+    "sweepBrackets": {
+      "nearRelief": {
+        "requested": 0.06,
+        "readback": 0.06,
+        "writeMatchesReadback": true,
+        "gapWidthPctW": 26.27,
+        "pillarMidDxPx": 22.68,
+        "pillarMidDyPx": 973.575,
+        "pillarMidDistPx": 973.839,
+        "aimWz": -0.0533,
+        "adsProgress": 1,
+        "frames": 8,
+        "framesBefore": 6,
+        "converged": true,
+        "expectRootZ": -0.6842,
+        "rootZ": -0.6842
+      },
+      "farRelief": {
+        "requested": 0.24,
+        "readback": 0.24,
+        "writeMatchesReadback": true,
+        "gapWidthPctW": 6,
+        "pillarMidDxPx": 5.184,
+        "pillarMidDyPx": 220.095,
+        "pillarMidDistPx": 220.156,
+        "aimWz": -0.2333,
+        "adsProgress": 1,
+        "frames": 18,
+        "framesBefore": 16,
+        "converged": true,
+        "expectRootZ": -0.8642,
+        "rootZ": -0.8642
+      },
+      "coversFourteenPct": true,
+      "coversFourPct": false
+    },
+    "legacyCfgAfterLoadNonEmpty": true,
+    "legacyZDoesNotOverrideRelief": true,
+    "legacyKeepsOldValues": true
+  }
+}

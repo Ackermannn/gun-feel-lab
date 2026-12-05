@@ -1,28 +1,32 @@
 #!/usr/bin/env node
 /**
- * 贴腮距离（eyeRelief）解耦验收测量 —— 可复跑探针。
+ * 照门缺口居中 + 贴腮距离（eyeRelief）解耦验收测量 —— 可复跑探针 v2。
  *
  * 前置环境（脚本不替你起浏览器/服务，沿用仓库 CDP 先例）：
  *   1) 静态服务：  node serve.js 8103
- *   2) 独立 profile 的 chromium（共享 9222 不要动）：
+ *   2) 独立 profile 的 chromium：
  *      chromium --headless=new --no-sandbox --enable-unsafe-swiftshader \
  *        --use-gl=angle --use-angle=swiftshader \
- *        --remote-debugging-port=9240 --user-data-dir=.cdp-profile about:blank
+ *        --remote-debugging-port=9240 --user-data-dir=.probe-profile about:blank
  *   3) 采证：      node ai-notes/取证脚本/贴腮测量.mjs
  *
  * 环境变量：CDP_PORT（默认 9240）、SERVER_PORT（默认 8103）、OUT（输出目录）。
  *
- * 采证内容：
- *   A. 默认 ADS 完成态：照门缺口内宽/视宽 %，两立柱屏幕中点偏差（px），补偿基准点投影。
- *   B. eyeRelief 五点扫表（0.06 / 0.09 / 0.117 / 0.16 / 0.24），每点记录 adsProgress、
- *      帧计数与 root.z 收敛判据；缺口占比随 relief 单调，两端盖住 4%–14%。
- *   C. 旧存档/旧 URL 携带 adsPos.z=-1.15 实测：只丢 adsPos.z，modelScaleK / adsPos.x 等保留，
- *      目距仍由 eyeRelief 决定。
- *   D. 同机位截图：腰射一张、ADS 完成态一张（先 1280×720，再 1920×1080 复测偏差）。
+ * 口径（全项目唯一一把尺，代码与探针共用同一来源）：
+ *   - 缺口中心 = 后照门左右两立柱（findNotchPoint 聚簇）屏幕投影中点；兜底为上缘单点。
+ *     探针不从本地几何常量取锚点，全部从运行时 window.__vm 读活值（notch.center/left/right）。
+ *   - 投影走真实枪模相机 vmCamera：root.matrixWorld → camera.matrixWorldInverse →
+ *     camera.projectionMatrix → NDC → 像素；不在探针里按固定 fov 手算 1/tan。
  *
- * 像素口径（全脚本唯一一套）：锚点为后照门两立柱内缘顶角（outer 系，几何扫描固定），
- * 经 vm.root.matrixWorld 投到 viewmodel 相机屏幕；u/v ∈ [0,1]，中点偏差按视口宽/高换算 px。
- * 投影前在页内手动 updateMatrixWorld(true)，不依赖软件渲染帧率是否追上。
+ * 采证内容：
+ *   A. 三档分辨率（1440×900 判定档；1280×720 / 1920×1080 参考）ADS 完成态：
+ *      缺口内宽占视宽 %、立柱屏幕中点 dx/dy/欧氏距离（px）、缺口中心世界坐标。
+ *   B. eyeRelief 六点扫表（0.06 / 0.09 / 0.117 / 0.16 / 0.20 / 0.24）：
+ *      每点同时记录写入值与读回值（一致才算生效）、帧号、adsProgress、root.z 收敛判据；
+ *      缺口占比随 relief 单调，两端盖住 4%–14%。
+ *   C. 旧存档/旧 URL 携带 adsPos.z=-1.15 实测：只丢 adsPos.z，modelScaleK / adsPos.x 保留，
+ *      目距仍由 eyeRelief 决定；cfgAfterLoad 必须非空。
+ *   D. 各档 ADS 完成态截图。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,15 +35,10 @@ import { fileURLToPath } from 'node:url';
 const CDP = Number(process.env.CDP_PORT || 9240);
 const PORT = Number(process.env.SERVER_PORT || 8103);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = process.env.OUT || path.join(ROOT, 'metrics', 'shots', 'eye-relief');
+const OUT = process.env.OUT || path.join(ROOT, 'docs', 'evidence', '2026-12-06-notch-center');
 fs.mkdirSync(OUT, { recursive: true });
 
-// 后照门两立柱内缘顶角（outer/root 系；来自 tools/probe-geo 几何扫描，模型未改；本探针不改此常量）
-const ANCHORS = {
-  L: { x: -0.0607, y: 0.0911, z: 0.5842 },
-  R: { x: -0.0416, y: 0.0910, z: 0.5860 },
-};
-// 旧存档样本：沿用仓库 ads2 取证里的老用户摆位，adsPos 第三分量 = -1.15
+// 旧存档样本：沿用仓库 ads2 取证里的老用户摆位，adsPos 第三分量 = -1.15（面板单位：角度存度）
 const LEGACY_SAVE = {
   v: 1,
   data: {
@@ -56,8 +55,9 @@ const LEGACY_SAVE = {
   },
 };
 
-const SWEEP_POINTS = [0.06, 0.09, 0.117, 0.16, 0.24];
+const SWEEP_POINTS = [0.06, 0.09, 0.117, 0.16, 0.20, 0.24];
 const VIEWPORTS = [
+  { w: 1440, h: 900, tag: '900' },
   { w: 1280, h: 720, tag: '720' },
   { w: 1920, h: 1080, tag: '1080' },
 ];
@@ -112,6 +112,9 @@ async function evaluate(expression) {
 
 async function setViewport(w, h) {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+  // 触发 main.js 的 resize 钩子，把相机 aspect / renderer 尺寸同步到新视口
+  await evaluate('window.dispatchEvent(new Event("resize"))');
+  await sleep(120);
 }
 
 async function navigate(url) {
@@ -141,169 +144,219 @@ async function aimSteady() {
     if (last.adsProgress > 0.999) break;
     await sleep(30);
   }
-  await sleep(300);
+  // 等两帧，确认读到的是收敛当帧的矩阵与摆位
+  await evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))');
   return evaluate('__lab.metrics()');
 }
 
-// 测量探针：锚点投影 + 补偿基准点投影；返回缺口占比、中点偏差、世界坐标
+/**
+ * 页内探针：唯一取点来源是 __vm.notch（代码 findNotchPoint 活值）；
+ * 投影走 vmCamera 真实矩阵。返回缺口占比、立柱中点偏差（px）、世界坐标与 cfg 快照。
+ */
 const PROBE = `(() => {
   const vm = window.__vm;
+  const cam = vm.camera;
   const cfg = window.__tuning.viewmodel;
   vm.root.updateMatrixWorld(true);
-  const rm = vm.root.matrixWorld.elements;
-  const applyM = (p) => ({
-    x: rm[0]*p.x + rm[4]*p.y + rm[8]*p.z + rm[12],
-    y: rm[1]*p.x + rm[5]*p.y + rm[9]*p.z + rm[13],
-    z: rm[2]*p.x + rm[6]*p.y + rm[10]*p.z + rm[14],
-  });
-  const fov = cfg.vmFov || 60;
-  const aspect = innerWidth / innerHeight;
-  const f = 1 / Math.tan(fov * Math.PI / 360);
-  const proj = (w) => {
-    const cw = -w.z;
-    const nx = (f / aspect * w.x) / cw;
-    const ny = (f * w.y) / cw;
-    return { u: (nx + 1) / 2, v: 1 - (ny + 1) / 2 };
+  cam.updateMatrixWorld(true);
+  const mul4 = (me, p) => {
+    const e = me.elements;
+    return {
+      x: e[0]*p.x + e[4]*p.y + e[8]*p.z + e[12],
+      y: e[1]*p.x + e[5]*p.y + e[9]*p.z + e[13],
+      z: e[2]*p.x + e[6]*p.y + e[10]*p.z + e[14],
+      w: e[3]*p.x + e[7]*p.y + e[11]*p.z + e[15],
+    };
   };
-  const A = ${JSON.stringify(ANCHORS)};
-  const pts = {};
-  for (const [k, p] of Object.entries(A)) {
-    const w = applyM(p);
-    const s = proj(w);
-    pts[k] = { u: +s.u.toFixed(4), v: +s.v.toFixed(4), wx: +w.x.toFixed(4), wy: +w.y.toFixed(4), wz: +w.z.toFixed(4) };
-  }
-  const gapU = Math.abs(pts.R.u - pts.L.u);
-  const midU = (pts.R.u + pts.L.u) / 2;
-  const midV = (pts.R.v + pts.L.v) / 2;
-  const aimW = applyM(vm.aimPoint);
-  const aimS = proj(aimW);
+  const project = (local) => {
+    const world = mul4(vm.root.matrixWorld, local);
+    const view = mul4(cam.matrixWorldInverse, world);
+    const clip = mul4(cam.projectionMatrix, view);
+    const n = clip.w; // PerspectiveCamera: clip.w = -view.z
+    const nx = clip.x / n, ny = clip.y / n;
+    return { u: +((nx + 1) / 2).toFixed(4), v: +(1 - (ny + 1) / 2).toFixed(4),
+      world: { x: +world.x.toFixed(4), y: +world.y.toFixed(4), z: +world.z.toFixed(4) } };
+  };
+  const src = vm.notch
+    ? { center: vm.notch.center, left: vm.notch.left, right: vm.notch.right }
+    : { center: vm.aimPoint, left: vm.aimPoint, right: vm.aimPoint };
+  const C = project(src.center);
+  const L = project(src.left);
+  const R = project(src.right);
+  const W = innerWidth, H = innerHeight;
+  const midU = (L.u + R.u) / 2;
+  const midV = (L.v + R.v) / 2;
+  const dx = (midU - 0.5) * W;
+  const dy = (midV - 0.5) * H;
+  const gapU = Math.abs(R.u - L.u);
+  const arr = (p) => p.toArray().map((v) => +v.toFixed(4));
   return {
-    anchors: pts,
+    aimSource: vm.aimSource,
+    clusterCount: vm.notch ? vm.notch.clusterCount : null,
+    view: { w: W, h: H },
+    camera: { fov: cam.fov, aspect: +cam.aspect.toFixed(4) },
+    local: { center: arr(src.center), left: arr(src.left), right: arr(src.right) },
+    screen: { C, L, R },
     gapWidthPctW: +(gapU * 100).toFixed(3),
     pillarMid: {
       u: +midU.toFixed(4), v: +midV.toFixed(4),
-      dxPx: +((midU - 0.5) * innerWidth).toFixed(3),
-      dyPx: +((midV - 0.5) * innerHeight).toFixed(3),
-      distPx: +Math.hypot((midU - 0.5) * innerWidth, (midV - 0.5) * innerHeight).toFixed(3),
+      dxPx: +dx.toFixed(3), dyPx: +dy.toFixed(3),
+      distPx: +Math.hypot(dx, dy).toFixed(3),
     },
-    aim: { u: +aimS.u.toFixed(4), v: +aimS.v.toFixed(4), wx: +aimW.x.toFixed(4), wy: +aimW.y.toFixed(4), wz: +aimW.z.toFixed(4) },
     rootPos: vm.root.position.toArray().map((v) => +v.toFixed(4)),
-    cfg: { eyeRelief: cfg.eyeRelief, adsPos: [...cfg.adsPos], vmFov: cfg.vmFov, modelScaleK: cfg.modelScaleK },
-    view: { w: innerWidth, h: innerHeight },
+    cfg: {
+      eyeRelief: cfg.eyeRelief, adsPos: [...cfg.adsPos], adsRot: [...cfg.adsRot],
+      vmFov: cfg.vmFov, modelScaleK: cfg.modelScaleK, hipPos: [...cfg.hipPos],
+    },
   };
 })()`;
 
-// 设 relief 后轮询 root.z 收敛（不依赖渲染帧率），返回稳定后的采样
+// 设 relief：记录写入值与读回值；等两帧再轮询 root.z 收敛（不依赖渲染帧率估算）
 async function sampleRelief(relief) {
+  const framesBefore = await evaluate('__lab.metrics().frames');
   await evaluate(`__tuning.viewmodel.eyeRelief = ${relief}; 'ok'`);
+  const readback = await evaluate('__tuning.viewmodel.eyeRelief');
+  await evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))');
   const aimZ = await evaluate('window.__vm.aimPoint.z');
   const expectZ = -relief - aimZ;
   let converged = false;
   let frames = 0;
   let adsProgress = 0;
-  for (let i = 0; i < 40; i += 1) {
-    await sleep(50);
+  let rootZ = 0;
+  for (let i = 0; i < 60; i += 1) {
+    await sleep(40);
     const m = await evaluate('__lab.metrics()');
     frames = m.frames; adsProgress = m.adsProgress;
-    const rootZ = await evaluate('window.__vm.root.position.z');
+    rootZ = await evaluate('window.__vm.root.position.z');
     if (adsProgress > 0.999 && Math.abs(rootZ - expectZ) < 0.002) { converged = true; break; }
   }
   const probe = await evaluate(PROBE);
   return {
-    eyeRelief: relief,
+    requested: relief,
+    readback: +readback,
+    writeMatchesReadback: Math.abs(Number(readback) - relief) < 1e-9,
     gapWidthPctW: probe.gapWidthPctW,
     pillarMidDxPx: probe.pillarMid.dxPx,
     pillarMidDyPx: probe.pillarMid.dyPx,
-    aimWz: probe.aim.wz,
+    pillarMidDistPx: probe.pillarMid.distPx,
+    aimWz: probe.screen.C.world.z,
     adsProgress,
     frames,
+    framesBefore,
     converged,
     expectRootZ: +expectZ.toFixed(4),
-    rootZ: probe.rootPos[2],
+    rootZ: +rootZ.toFixed(4),
   };
 }
 
-const report = { when: new Date().toISOString(), viewports: VIEWPORTS };
+const report = {
+  when: new Date().toISOString(),
+  probeVersion: 'v2-live-matrices',
+  ruler: 'ADS 完成态；缺口中心=左右立柱屏幕投影中点；真实 vmCamera 矩阵投影；1440×900 欧氏偏差 ≤1px，垂直另守屏高 1% 红线',
+  viewports: VIEWPORTS,
+};
 
-// ---- 720p：腰射截图 + 默认 ADS + 五点扫表 + ADS 截图 ----
-await setViewport(1280, 720);
-await navigate(`http://127.0.0.1:${PORT}/?v=${Date.now()}`);
-await evaluate('__lab.reset()');
-await sleep(800);
-report.hipMetrics = await evaluate('__lab.metrics()');
-report.hipShot = await shot('eye-relief-hip.png');
+// ---- 三档分辨率：逐档重载，默认 ADS 完成态实测 + 截图 ----
+for (const vp of VIEWPORTS) {
+  await setViewport(vp.w, vp.h);
+  await navigate(`http://127.0.0.1:${PORT}/?v=${Date.now()}`);
+  await evaluate('__lab.reset()');
+  await sleep(500);
+  await aimSteady();
+  report[`ads${vp.tag}`] = await evaluate(PROBE);
+  report[`shot${vp.tag}`] = await shot(`ads-${vp.w}x${vp.h}.png`);
+}
 
-report.adsDefault720 = await aimSteady();
-report.default720 = await evaluate(PROBE);
-
-report.sweep = [];
-for (const relief of SWEEP_POINTS) report.sweep.push(await sampleRelief(relief));
-// 还原默认值
-await evaluate(`__tuning.viewmodel.eyeRelief = ${report.default720.cfg.eyeRelief}; 'ok'`);
-await sleep(200);
-report.adsShot720 = await shot('eye-relief-ads.png');
-
-// ---- 1080p：重载后复测默认 ADS 偏差 ----
-await setViewport(1920, 1080);
+// ---- 六点扫表（判定档 1440×900）----
+await setViewport(1440, 900);
 await navigate(`http://127.0.0.1:${PORT}/?v=${Date.now()}`);
 await aimSteady();
-report.default1080 = await evaluate(PROBE);
-report.adsShot1080 = await shot('eye-relief-ads-1080.png');
+report.sweep = [];
+for (const relief of SWEEP_POINTS) report.sweep.push(await sampleRelief(relief));
+// 还原默认目距
+const defaultRelief = report.ads900.cfg.eyeRelief;
+await evaluate(`__tuning.viewmodel.eyeRelief = ${defaultRelief}; 'ok'`);
+await evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))');
 
-// ---- 旧存档兼容实测（720p）----
-await setViewport(1280, 720);
-// C1. 注入带 adsPos.z=-1.15 的老存档，重载后目距必须仍由 eyeRelief 决定
-await evaluate(`localStorage.setItem('gunfeel.panel.v1', ${JSON.stringify(JSON.stringify(LEGACY_SAVE))}); 'ok'`);
+// ---- 旧存档兼容实测（1440×900）----
+const LS_KEY = 'gunfeel.panel.v1';
+// C1. 注入带 adsPos.z=-1.15 的老存档（单层 JSON 编码），重载后目距必须仍由 eyeRelief 决定
+await evaluate(`localStorage.setItem('${LS_KEY}', JSON.stringify(${JSON.stringify(LEGACY_SAVE)})); 'ok'`);
 await navigate(`http://127.0.0.1:${PORT}/?v=${Date.now()}`);
 const legacy = {};
-legacy.cfgAfterLoad = await evaluate('(() => ({ eyeRelief: __tuning.viewmodel.eyeRelief, adsPos: [...__tuning.viewmodel.adsPos], modelScaleK: __tuning.viewmodel.modelScaleK, hipPos: [...__tuning.viewmodel.hipPos] }))()');
+legacy.cfgAfterLoad = await evaluate(`(() => {
+  const vm = window.__tuning.viewmodel;
+  return { keys: Object.keys(vm), eyeRelief: vm.eyeRelief, adsPos: [...vm.adsPos],
+    modelScaleK: vm.modelScaleK, hipPos: [...vm.hipPos] };
+})()`);
 await aimSteady();
 legacy.measured = await evaluate(PROBE);
 report.legacySave = legacy;
 
 // C2. 旧 URL 参数 ?adsz=-1.15：不得解析、不得覆盖 eyeRelief
-await evaluate(`localStorage.removeItem('gunfeel.panel.v1'); 'ok'`);
+await evaluate(`localStorage.removeItem('${LS_KEY}'); 'ok'`);
 await navigate(`http://127.0.0.1:${PORT}/?v=${Date.now()}&adsz=-1.15`);
 const legacyUrl = {};
-legacyUrl.cfgAfterLoad = await evaluate('(() => ({ eyeRelief: __tuning.viewmodel.eyeRelief, adsPos: [...__tuning.viewmodel.adsPos] }))()');
+legacyUrl.cfgAfterLoad = await evaluate(`(() => {
+  const vm = window.__tuning.viewmodel;
+  return { eyeRelief: vm.eyeRelief, adsPos: [...vm.adsPos] };
+})()`);
 await aimSteady();
 legacyUrl.measured = await evaluate(PROBE);
 report.legacyUrl = legacyUrl;
 
 // ---- 判定汇总 ----
-const d720 = report.default720;
-const d1080 = report.default1080;
-const gapOk = d720.gapWidthPctW >= 6 && d720.gapWidthPctW <= 10;
-const mid720 = Math.hypot(d720.pillarMid.dxPx, d720.pillarMid.dyPx) <= 1;
-const mid1080 = Math.hypot(d1080.pillarMid.dxPx, d1080.pillarMid.dyPx) <= 1;
+const d900 = report.ads900;
+const d720 = report.ads720;
+const d1080 = report.ads1080;
+const gapOk = d900.gapWidthPctW >= 6 && d900.gapWidthPctW <= 10;
+const mid900 = d900.pillarMid;
+const within1px = Math.hypot(mid900.dxPx, mid900.dyPx) <= 1;
+// 垂直红线：屏高 1%（1440×900 ≈ 9px；720p ≈ 7.2px；1080p ≈ 10.8px）
+const redLinePct = 0.01;
+const redLinePx = (h) => h * redLinePct;
+const verticalClear900 = Math.abs(mid900.dyPx) < redLinePx(900);
 const gaps = report.sweep.map((s) => s.gapWidthPctW);
 const monotonic = gaps.every((g, i) => i === 0 || gaps[i - 1] >= g - 1e-6);
 const bracketsFourteen = gaps[0] >= 14;
 const bracketsFour = gaps[gaps.length - 1] <= 4;
 const allConverged = report.sweep.every((s) => s.converged);
-// 旧 z 不覆盖目距：照门世界 z 落在默认 relief 附近，而不是老摆位的 -0.565
-const legacyReliefOk = Math.abs(legacy.measured.aim.wz - (-d720.cfg.eyeRelief)) <= 0.02
-  && Math.abs(legacyUrl.measured.aim.wz - (-d720.cfg.eyeRelief)) <= 0.02;
+const allWriteMatch = report.sweep.every((s) => s.writeMatchesReadback);
+// 旧 z 不覆盖目距：缺口中心世界 z 落在 -eyeRelief 附近，而不是老摆位的 -0.565
+const legacyReliefOk = Math.abs(legacy.measured.screen.C.world.z - (-d900.cfg.eyeRelief)) <= 0.02
+  && Math.abs(legacyUrl.measured.screen.C.world.z - (-d900.cfg.eyeRelief)) <= 0.02;
 // 只丢 adsPos.z：modelScaleK、adsPos.x 等旧值保留；adsPos[2] 回到 0
 const legacyKeepsOld = legacy.cfgAfterLoad.modelScaleK === 1.62
   && Math.abs(legacy.cfgAfterLoad.adsPos[0] - 0.028) < 1e-6
   && Math.abs(legacy.cfgAfterLoad.adsPos[2]) < 1e-6;
+const legacyCfgNonEmpty = Array.isArray(legacy.cfgAfterLoad.keys) && legacy.cfgAfterLoad.keys.length > 0;
 
 report.verdict = {
-  defaultGapPct: d720.gapWidthPctW,
+  ruler: '1440×900 缺口中心欧氏偏差 ≤1px；垂直另守屏高 1% 红线',
+  defaultGapPct: d900.gapWidthPctW,
   defaultGapInTolerance6to10: gapOk,
-  pillarMid720: d720.pillarMid,
-  pillarMid1080: d1080.pillarMid,
-  pillarMidWithin1px720: mid720,
-  pillarMidWithin1px1080: mid1080,
+  notchSource: d900.aimSource,
+  midpoint900: mid900,
+  within1px900: within1px,
+  verticalRedLinePx900: +redLinePx(900).toFixed(2),
+  verticalClearRedLine900: verticalClear900,
+  midpoint720: d720.pillarMid,
+  midpoint1080: d1080.pillarMid,
   sweepMonotonic: monotonic,
   sweepAllConverged: allConverged,
-  sweepBrackets: { nearRelief: report.sweep[0], farRelief: report.sweep[report.sweep.length - 1], coversFourteenPct: bracketsFourteen, coversFourPct: bracketsFour },
+  sweepAllWriteMatchesReadback: allWriteMatch,
+  sweepBrackets: {
+    nearRelief: report.sweep[0],
+    farRelief: report.sweep[report.sweep.length - 1],
+    coversFourteenPct: bracketsFourteen,
+    coversFourPct: bracketsFour,
+  },
+  legacyCfgAfterLoadNonEmpty: legacyCfgNonEmpty,
   legacyZDoesNotOverrideRelief: legacyReliefOk,
   legacyKeepsOldValues: legacyKeepsOld,
 };
 
-fs.writeFileSync(path.join(OUT, 'eye-relief-report.json'), JSON.stringify(report, null, 2));
+fs.writeFileSync(path.join(OUT, 'notch-center-report.json'), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report.verdict, null, 2));
 console.log('产物目录：', OUT);
 cdp.close();

@@ -1,0 +1,494 @@
+{
+  "when": "2026-12-05T19:36:38.307Z",
+  "viewports": [
+    {
+      "w": 1280,
+      "h": 720,
+      "tag": "720"
+    },
+    {
+      "w": 1920,
+      "h": 1080,
+      "tag": "1080"
+    }
+  ],
+  "hipMetrics": {
+    "adsMs": null,
+    "ttkMs": null,
+    "shots": 0,
+    "hits": 0,
+    "headshots": 0,
+    "frames": 8,
+    "fps": 4,
+    "drawCalls": 23,
+    "worldCalls": 23,
+    "state": "idle",
+    "ammo": 30,
+    "adsProgress": 0,
+    "speed01": 0,
+    "pos": {
+      "x": 0,
+      "z": 0
+    },
+    "audio": "none",
+    "armsMeshCount": 2,
+    "armsVisible": true,
+    "targets": [
+      {
+        "id": "t5",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": 0,
+        "z": -5
+      },
+      {
+        "id": "t10",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": -1.2,
+        "z": -10
+      },
+      {
+        "id": "t15",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": 1.2,
+        "z": -15
+      },
+      {
+        "id": "t20",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": 1.972,
+        "z": -20
+      },
+      {
+        "id": "t25",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": 0,
+        "z": -25
+      }
+    ]
+  },
+  "hipShot": "docs/evidence/2026-12-06-notch-center/baseline-old-probe/eye-relief-hip.png",
+  "adsDefault720": {
+    "adsMs": 0,
+    "ttkMs": null,
+    "shots": 0,
+    "hits": 0,
+    "headshots": 0,
+    "frames": 16,
+    "fps": 3,
+    "drawCalls": 23,
+    "worldCalls": 23,
+    "state": "ads",
+    "ammo": 30,
+    "adsProgress": 1,
+    "speed01": 0,
+    "pos": {
+      "x": 0,
+      "z": 0
+    },
+    "audio": "none",
+    "armsMeshCount": 2,
+    "armsVisible": true,
+    "targets": [
+      {
+        "id": "t5",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": 0,
+        "z": -5
+      },
+      {
+        "id": "t10",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": -1.2,
+        "z": -10
+      },
+      {
+        "id": "t15",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": 1.2,
+        "z": -15
+      },
+      {
+        "id": "t20",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": 2.052,
+        "z": -20
+      },
+      {
+        "id": "t25",
+        "hp": 90,
+        "state": "up",
+        "angle": 0,
+        "x": 0,
+        "z": -25
+      }
+    ]
+  },
+  "default720": {
+    "anchors": {
+      "L": {
+        "u": 0.4409,
+        "v": 1.1821,
+        "wx": -0.0089,
+        "wy": -0.0578,
+        "wz": -0.0929
+      },
+      "R": {
+        "u": 0.5683,
+        "v": 1.181,
+        "wx": 0.0103,
+        "wy": -0.0577,
+        "wz": -0.0929
+      }
+    },
+    "gapWidthPctW": 12.74,
+    "pillarMid": {
+      "u": 0.5046,
+      "v": 1.1816,
+      "dxPx": 5.888,
+      "dyPx": 490.716,
+      "distPx": 490.751
+    },
+    "aim": {
+      "u": 0.5143,
+      "v": 1.5714,
+      "wx": 0.0012,
+      "wy": -0.052,
+      "wz": -0.0533
+    },
+    "rootPos": [
+      -0.0037,
+      -0.1174,
+      -0.6842
+    ],
+    "cfg": {
+      "eyeRelief": 0.06,
+      "adsPos": [
+        -0.058,
+        -0.02,
+        0
+      ],
+      "vmFov": 49,
+      "modelScaleK": 1.72
+    },
+    "view": {
+      "w": 1280,
+      "h": 720
+    }
+  },
+  "sweep": [
+    {
+      "eyeRelief": 0.06,
+      "gapWidthPctW": 12.74,
+      "pillarMidDxPx": 5.888,
+      "pillarMidDyPx": 490.716,
+      "aimWz": -0.0533,
+      "adsProgress": 1,
+      "frames": 16,
+      "converged": true,
+      "expectRootZ": -0.6842,
+      "rootZ": -0.6842
+    },
+    {
+      "eyeRelief": 0.09,
+      "gapWidthPctW": 9.63,
+      "pillarMidDxPx": 4.416,
+      "pillarMidDyPx": 370.764,
+      "aimWz": -0.0833,
+      "adsProgress": 1,
+      "frames": 17,
+      "converged": true,
+      "expectRootZ": -0.7142,
+      "rootZ": -0.7142
+    },
+    {
+      "eyeRelief": 0.117,
+      "gapWidthPctW": 7.9,
+      "pillarMidDxPx": 3.584,
+      "pillarMidDyPx": 303.912,
+      "aimWz": -0.1103,
+      "adsProgress": 1,
+      "frames": 18,
+      "converged": true,
+      "expectRootZ": -0.7412,
+      "rootZ": -0.7412
+    },
+    {
+      "eyeRelief": 0.16,
+      "gapWidthPctW": 6.14,
+      "pillarMidDxPx": 2.816,
+      "pillarMidDyPx": 236.16,
+      "aimWz": -0.1533,
+      "adsProgress": 1,
+      "frames": 19,
+      "converged": true,
+      "expectRootZ": -0.7842,
+      "rootZ": -0.7842
+    },
+    {
+      "eyeRelief": 0.24,
+      "gapWidthPctW": 4.33,
+      "pillarMidDxPx": 1.984,
+      "pillarMidDyPx": 167.004,
+      "aimWz": -0.2333,
+      "adsProgress": 1,
+      "frames": 20,
+      "converged": true,
+      "expectRootZ": -0.8642,
+      "rootZ": -0.8642
+    }
+  ],
+  "adsShot720": "docs/evidence/2026-12-06-notch-center/baseline-old-probe/eye-relief-ads.png",
+  "default1080": {
+    "anchors": {
+      "L": {
+        "u": 0.4409,
+        "v": 1.1935,
+        "wx": -0.0089,
+        "wy": -0.0587,
+        "wz": -0.0929
+      },
+      "R": {
+        "u": 0.5683,
+        "v": 1.1924,
+        "wx": 0.0103,
+        "wy": -0.0587,
+        "wz": -0.0929
+      }
+    },
+    "gapWidthPctW": 12.74,
+    "pillarMid": {
+      "u": 0.5046,
+      "v": 1.1929,
+      "dxPx": 8.832,
+      "dyPx": 748.386,
+      "distPx": 748.438
+    },
+    "aim": {
+      "u": 0.5143,
+      "v": 1.5912,
+      "wx": 0.0012,
+      "wy": -0.053,
+      "wz": -0.0533
+    },
+    "rootPos": [
+      -0.0037,
+      -0.1184,
+      -0.6842
+    ],
+    "cfg": {
+      "eyeRelief": 0.06,
+      "adsPos": [
+        -0.058,
+        -0.02,
+        0
+      ],
+      "vmFov": 49,
+      "modelScaleK": 1.72
+    },
+    "view": {
+      "w": 1920,
+      "h": 1080
+    }
+  },
+  "adsShot1080": "docs/evidence/2026-12-06-notch-center/baseline-old-probe/eye-relief-ads-1080.png",
+  "legacySave": {
+    "cfgAfterLoad": {
+      "eyeRelief": 0.06,
+      "adsPos": [
+        0.028,
+        0,
+        0
+      ],
+      "modelScaleK": 1.62,
+      "hipPos": [
+        0.13,
+        -0.155,
+        -0.735
+      ]
+    },
+    "measured": {
+      "anchors": {
+        "L": {
+          "u": 1.0787,
+          "v": 2.0214,
+          "wx": 0.0511,
+          "wy": -0.0756,
+          "wz": -0.0545
+        },
+        "R": {
+          "u": 1.3061,
+          "v": 2.0312,
+          "wx": 0.0703,
+          "wy": -0.0751,
+          "wz": -0.0538
+        }
+      },
+      "gapWidthPctW": 22.74,
+      "pillarMid": {
+        "u": 1.1924,
+        "v": 2.0263,
+        "dxPx": 886.272,
+        "dyPx": 1098.936,
+        "distPx": 1411.786
+      },
+      "aim": {
+        "u": 1.2346,
+        "v": 2.0824,
+        "wx": 0.0608,
+        "wy": -0.0736,
+        "wz": -0.0511
+      },
+      "rootPos": [
+        0.0791,
+        -0.0923,
+        -0.648
+      ],
+      "cfg": {
+        "eyeRelief": 0.06,
+        "adsPos": [
+          0.028,
+          0,
+          0
+        ],
+        "vmFov": 49,
+        "modelScaleK": 1.62
+      },
+      "view": {
+        "w": 1280,
+        "h": 720
+      }
+    }
+  },
+  "legacyUrl": {
+    "cfgAfterLoad": {
+      "eyeRelief": 0.06,
+      "adsPos": [
+        -0.058,
+        -0.02,
+        0
+      ]
+    },
+    "measured": {
+      "anchors": {
+        "L": {
+          "u": 0.4409,
+          "v": 1.1914,
+          "wx": -0.0089,
+          "wy": -0.0586,
+          "wz": -0.0929
+        },
+        "R": {
+          "u": 0.5683,
+          "v": 1.1904,
+          "wx": 0.0103,
+          "wy": -0.0585,
+          "wz": -0.0929
+        }
+      },
+      "gapWidthPctW": 12.74,
+      "pillarMid": {
+        "u": 0.5046,
+        "v": 1.1909,
+        "dxPx": 5.888,
+        "dyPx": 497.448,
+        "distPx": 497.483
+      },
+      "aim": {
+        "u": 0.5143,
+        "v": 1.5876,
+        "wx": 0.0012,
+        "wy": -0.0528,
+        "wz": -0.0533
+      },
+      "rootPos": [
+        -0.0037,
+        -0.1182,
+        -0.6842
+      ],
+      "cfg": {
+        "eyeRelief": 0.06,
+        "adsPos": [
+          -0.058,
+          -0.02,
+          0
+        ],
+        "vmFov": 49,
+        "modelScaleK": 1.72
+      },
+      "view": {
+        "w": 1280,
+        "h": 720
+      }
+    }
+  },
+  "verdict": {
+    "defaultGapPct": 12.74,
+    "defaultGapInTolerance6to10": false,
+    "pillarMid720": {
+      "u": 0.5046,
+      "v": 1.1816,
+      "dxPx": 5.888,
+      "dyPx": 490.716,
+      "distPx": 490.751
+    },
+    "pillarMid1080": {
+      "u": 0.5046,
+      "v": 1.1929,
+      "dxPx": 8.832,
+      "dyPx": 748.386,
+      "distPx": 748.438
+    },
+    "pillarMidWithin1px720": false,
+    "pillarMidWithin1px1080": false,
+    "sweepMonotonic": true,
+    "sweepAllConverged": true,
+    "sweepBrackets": {
+      "nearRelief": {
+        "eyeRelief": 0.06,
+        "gapWidthPctW": 12.74,
+        "pillarMidDxPx": 5.888,
+        "pillarMidDyPx": 490.716,
+        "aimWz": -0.0533,
+        "adsProgress": 1,
+        "frames": 16,
+        "converged": true,
+        "expectRootZ": -0.6842,
+        "rootZ": -0.6842
+      },
+      "farRelief": {
+        "eyeRelief": 0.24,
+        "gapWidthPctW": 4.33,
+        "pillarMidDxPx": 1.984,
+        "pillarMidDyPx": 167.004,
+        "aimWz": -0.2333,
+        "adsProgress": 1,
+        "frames": 20,
+        "converged": true,
+        "expectRootZ": -0.8642,
+        "rootZ": -0.8642
+      },
+      "coversFourteenPct": false,
+      "coversFourPct": false
+    },
+    "legacyZDoesNotOverrideRelief": true,
+    "legacyKeepsOldValues": true
+  }
+}

@@ -296,6 +296,9 @@ async function boot() {
   window.__setArmsVisible = (on) => {
     if (vm && vm.armsMeshes) for (const m of vm.armsMeshes) m.visible = !!on;
   };
+  // 验收探针：暴露枪模相机，供 CDP 用真实 projectionMatrix / matrixWorldInverse 投影，
+  // 不在探针里按固定 fov 手算透视（只读引用，不改相机行为）。
+  if (vm && window.__vm) window.__vm.camera = vmCamera;
 
   // ---------- 姿态状态 ----------
   let yaw = 0, pitch = 0;

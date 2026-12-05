@@ -98,8 +98,10 @@ export async function loadWeaponModel(url, cfg) {
     mixer.update(0);
   }
   outer.updateMatrixWorld(true);
-  // 开镜对准基准取照门缺口两立柱内缘中点；分簇失败退回后带上缘顶点兜底
-  const aimPoint = findNotchPoint(gun.meshes, wrap) || findAimPoint(gun.meshes, wrap);
+  // 开镜对准基准：优先取照门缺口中心（左右立柱内缘顶角中点）；分簇失败退回
+  // 后带上缘单点兜底。notch 结构同时挂到 __vm，探针从运行时活值读数，不另存几何常量。
+  const notch = findNotchPoint(gun.meshes, wrap);
+  const aimPoint = notch ? notch.center.clone() : findAimPoint(gun.meshes, wrap);
 
   const meta = {
     triangles: countTris(wrap),
@@ -123,9 +125,16 @@ export async function loadWeaponModel(url, cfg) {
   const gunMeshes = gun.meshes;
 
   // 调试/探针：把实例挂到全局，便于 CDP 读取骨骼世界矩阵与包围盒（不影响渲染）
-  if (typeof window !== 'undefined') window.__vm = { root: outer, wrap, armBones, armsMeshes, gunMeshes, mixer, actions, aimPoint, meta };
+  // notch 为缺口中心取点结果（center/left/right 均 outer 系）；兜底时为 null，
+  // aimSource 标明当前 aimPoint 来自缺口中心还是上缘单点兜底，探针据此选口径。
+  const notchPub = notch
+    ? { center: notch.center.clone(), left: notch.left.clone(), right: notch.right.clone(), clusterCount: notch.clusterCount }
+    : null;
+  if (typeof window !== 'undefined') {
+    window.__vm = { root: outer, wrap, armBones, armsMeshes, gunMeshes, mixer, actions, aimPoint, notch: notchPub, aimSource: notch ? 'notch-center' : 'aimpoint-fallback', meta };
+  }
 
-  return { root: outer, wrap, armBones, armsMeshes, gunMeshes, mixer, actions, meta, aimPoint, clips };
+  return { root: outer, wrap, armBones, armsMeshes, gunMeshes, mixer, actions, meta, aimPoint, notch: notchPub, aimSource: notch ? 'notch-center' : 'aimpoint-fallback', clips };
 }
 
 /**
@@ -209,11 +218,14 @@ function findAimPoint(meshes, wrap) {
 
 /**
  * 照门缺口参考点（outer 系）：
- * 1) 取后带（最靠后 20%）顶点；
+ * 1) 取后带（最靠后 20%，+Z 一端）顶点；
  * 2) 只留顶端一档（距后带最高点 ≤3mm），排除下沿机匣、导轨侧翼与护翼；
  * 3) 按 x 聚簇（相邻间隔 >6mm 分簇），最左 / 最右簇即两根立柱，中间簇为缺口中柱，丢弃；
- * 4) 每簇取自身最上一档顶点的平均，作为立柱内缘顶角，返回两顶角中点。
- * 不再用全带 x 极值中点切左右，避免机匣/拉机柄/导轨侧翼把分簇拽偏。样本不足返回 null。
+ * 4) 每簇取自身最上一档顶点的平均，作为立柱内缘顶角；缺口中心 = 两顶角中点。
+ * 返回 { center, left, right, clusterCount }：center 供开镜补偿，left/right 供探针
+ * 在真实相机屏幕上复核立柱中点；不再取单个极值顶点（那只是缺口的一个角）。样本不足返回 null。
+ * 注：本模型没有专用瞄具骨骼/网格标记，后带启发式只能圈到瞄具附近上缘；
+ * 真正的立柱几何归属属于下一轮 loader 侧改进（见《织码-第二轮技术调研.md》）。
  */
 function findNotchPoint(meshes) {
   const v = new THREE.Vector3();
@@ -256,9 +268,10 @@ function findNotchPoint(meshes) {
       hi.reduce((s, p) => s + p.z, 0) / hi.length,
     );
   };
-  const L = corner(avg(clusters[0]));
-  const R = corner(avg(clusters[clusters.length - 1]));
-  return new THREE.Vector3((L.x + R.x) / 2, (L.y + R.y) / 2, (L.z + R.z) / 2);
+  const left = corner(avg(clusters[0]));
+  const right = corner(avg(clusters[clusters.length - 1]));
+  const center = new THREE.Vector3((left.x + right.x) / 2, (left.y + right.y) / 2, (left.z + right.z) / 2);
+  return { center, left, right, clusterCount: clusters.length };
 }
 
 function countTris(root) {
