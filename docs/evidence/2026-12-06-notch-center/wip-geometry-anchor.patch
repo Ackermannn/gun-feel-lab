@@ -1,0 +1,108 @@
+diff --git a/src/weapon-model.js b/src/weapon-model.js
+index e99eb13..21ce9a7 100644
+--- a/src/weapon-model.js
++++ b/src/weapon-model.js
+@@ -98,10 +98,18 @@ export async function loadWeaponModel(url, cfg) {
+     mixer.update(0);
+   }
+   outer.updateMatrixWorld(true);
+-  // 开镜对准基准：优先取照门缺口中心（左右立柱内缘顶角中点）；分簇失败退回
+-  // 后带上缘单点兜底。notch 结构同时挂到 __vm，探针从运行时活值读数，不另存几何常量。
++  // 开镜对准基准：优先取可见瞄具小件上的缺口中心（左右立柱内缘顶角中点）；分簇失败
++  // 退回后带上缘单点兜底。notch 结构同时挂到 __vm，探针从运行时活值读数，不另存几何常量。
+   const notch = findNotchPoint(gun.meshes, wrap);
+-  const aimPoint = notch ? notch.center.clone() : findAimPoint(gun.meshes, wrap);
++  // 深度职责拆分：root.z 目距补偿只认稳定的后带深度锚点 z（baseline 口径），不跟着
++  // 瞄具锚点的局部 z 跳；x/y 补偿才用缺口中心。避免换锚点时枪身被顶到近前（贴脸）。
++  const depthAnchor = findAimPoint(gun.meshes, wrap);
++  let aimPoint;
++  if (notch) {
++    aimPoint = new THREE.Vector3(notch.center.x, notch.center.y, depthAnchor.z);
++  } else {
++    aimPoint = depthAnchor.clone();
++  }
+ 
+   const meta = {
+     triangles: countTris(wrap),
+@@ -128,7 +136,7 @@ export async function loadWeaponModel(url, cfg) {
+   // notch 为缺口中心取点结果（center/left/right 均 outer 系）；兜底时为 null，
+   // aimSource 标明当前 aimPoint 来自缺口中心还是上缘单点兜底，探针据此选口径。
+   const notchPub = notch
+-    ? { center: notch.center.clone(), left: notch.left.clone(), right: notch.right.clone(), clusterCount: notch.clusterCount }
++    ? { center: notch.center.clone(), left: notch.left.clone(), right: notch.right.clone(), clusterCount: notch.clusterCount, sourceMeshes: notch.sourceMeshes }
+     : null;
+   if (typeof window !== 'undefined') {
+     window.__vm = { root: outer, wrap, armBones, armsMeshes, gunMeshes, mixer, actions, aimPoint, notch: notchPub, aimSource: notch ? 'notch-center' : 'aimpoint-fallback', meta };
+@@ -217,36 +225,46 @@ function findAimPoint(meshes, wrap) {
+ }
+ 
+ /**
+- * 照门缺口参考点（outer 系）：
+- * 1) 取后带（最靠后 20%，+Z 一端）顶点；
+- * 2) 只留顶端一档（距后带最高点 ≤3mm），排除下沿机匣、导轨侧翼与护翼；
+- * 3) 按 x 聚簇（相邻间隔 >6mm 分簇），最左 / 最右簇即两根立柱，中间簇为缺口中柱，丢弃；
+- * 4) 每簇取自身最上一档顶点的平均，作为立柱内缘顶角；缺口中心 = 两顶角中点。
+- * 返回 { center, left, right, clusterCount }：center 供开镜补偿，left/right 供探针
+- * 在真实相机屏幕上复核立柱中点；不再取单个极值顶点（那只是缺口的一个角）。样本不足返回 null。
+- * 注：本模型没有专用瞄具骨骼/网格标记，后带启发式只能圈到瞄具附近上缘；
+- * 真正的立柱几何归属属于下一轮 loader 侧改进（见《织码-第二轮技术调研.md》）。
++ * 瞄具缺口参考点（outer 系）：
++ * 1) 按世界包围盒对角线把最大那块网格判为枪身主体，可见瞄具取其余小件；
++ *    本模型仅 2 个枪身网格：Cube 主体（10969 顶点）+ Cube001 瞄具小件（703 顶点）。
++ *    （换模型需复核此判据；理想做法是专用瞄具骨骼 / 网格名标记。）
++ * 2) 在小件上取最高一档轮廓（距最高点 ≤3mm），按 x 聚簇（间隔 >6mm 分簇），
++ *    最左 / 最右簇即两根立柱，中间簇为缺口中柱，丢弃；
++ * 3) 每簇取自身最上一档顶点的平均作为立柱顶角；缺口中心 = 两顶角中点。
++ * 返回 { center, left, right, clusterCount, sourceMeshes }。样本不足返回 null。
++ * 注意：这里的 z 只描述几何位置；root.z 目距补偿在 loader 里另用稳定深度锚点，不随本点跳。
+  */
+ function findNotchPoint(meshes) {
+   const v = new THREE.Vector3();
+-  const box = new THREE.Box3();
++  const diagOf = (o) => {
++    const attr = o.geometry.getAttribute('position');
++    if (!attr) return 0;
++    const box = new THREE.Box3();
++    for (let i = 0; i < attr.count; i += 1) {
++      v.fromBufferAttribute(attr, i).applyMatrix4(o.matrixWorld);
++      box.expandByPoint(v);
++    }
++    return box.getSize(new THREE.Vector3()).length();
++  };
++  const diags = meshes.map((o) => ({ o, d: diagOf(o) }));
++  diags.sort((a, b) => b.d - a.d);
++  const bodyUuid = diags[0] ? diags[0].o.uuid : null;
++  const sights = diags.length > 1 ? diags.filter((x) => x.o.uuid !== bodyUuid).map((x) => x.o) : meshes;
++
+   const pts = [];
+-  for (const o of meshes) {
++  for (const o of sights) {
+     const attr = o.geometry.getAttribute('position');
+     if (!attr) continue;
+     for (let i = 0; i < attr.count; i += 1) {
+       v.fromBufferAttribute(attr, i).applyMatrix4(o.matrixWorld);
+       pts.push(v.clone());
+-      box.expandByPoint(v);
+     }
+   }
+   if (pts.length < 4) return null;
+-  const band = box.max.z - (box.max.z - box.min.z) * 0.2;
+-  const rear = pts.filter((p) => p.z >= band);
+-  if (rear.length < 4) return null;
+ 
+-  const yMax = Math.max(...rear.map((p) => p.y));
+-  const top = rear.filter((p) => p.y >= yMax - 0.003);
++  const yMax = Math.max(...pts.map((p) => p.y));
++  const top = pts.filter((p) => p.y >= yMax - 0.003);
+   if (top.length < 4) return null;
+ 
+   const xs = top.map((p) => p.x).sort((a, b) => a - b);
+@@ -271,7 +289,7 @@ function findNotchPoint(meshes) {
+   const left = corner(avg(clusters[0]));
+   const right = corner(avg(clusters[clusters.length - 1]));
+   const center = new THREE.Vector3((left.x + right.x) / 2, (left.y + right.y) / 2, (left.z + right.z) / 2);
+-  return { center, left, right, clusterCount: clusters.length };
++  return { center, left, right, clusterCount: clusters.length, sourceMeshes: sights.map((o) => o.name) };
+ }
+ 
+ function countTris(root) {

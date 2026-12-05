@@ -1,0 +1,62 @@
+{
+  "phase": "ref",
+  "variants": [
+    {
+      "tag": "ref-x0",
+      "adsx": -0.058,
+      "adsy": -0.02,
+      "file": "docs/evidence/2026-12-06-notch-center/grid/ref/ref-x0.png",
+      "adsProgress": 1,
+      "rootZ": -0.6842,
+      "cfg": {
+        "adsPos": [
+          -0.058,
+          -0.02,
+          0
+        ],
+        "eyeRelief": 0.06,
+        "vmFov": 49,
+        "modelScaleK": 1.72
+      },
+      "takenAt": "2026-12-05T20:43:52.367Z"
+    },
+    {
+      "tag": "ref-x01",
+      "adsx": -0.048,
+      "adsy": -0.02,
+      "file": "docs/evidence/2026-12-06-notch-center/grid/ref/ref-x01.png",
+      "adsProgress": 1,
+      "rootZ": -0.6842,
+      "cfg": {
+        "adsPos": [
+          -0.048,
+          -0.02,
+          0
+        ],
+        "eyeRelief": 0.06,
+        "vmFov": 49,
+        "modelScaleK": 1.72
+      },
+      "takenAt": "2026-12-05T20:44:02.034Z"
+    },
+    {
+      "tag": "ref-y01",
+      "adsx": -0.058,
+      "adsy": -0.01,
+      "file": "docs/evidence/2026-12-06-notch-center/grid/ref/ref-y01.png",
+      "adsProgress": 1,
+      "rootZ": -0.6842,
+      "cfg": {
+        "adsPos": [
+          -0.058,
+          -0.01,
+          0
+        ],
+        "eyeRelief": 0.06,
+        "vmFov": 49,
+        "modelScaleK": 1.72
+      },
+      "takenAt": "2026-12-05T20:44:11.962Z"
+    }
+  ]
+}
