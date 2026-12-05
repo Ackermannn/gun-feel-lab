@@ -373,14 +373,15 @@ async function boot() {
     for (const ev of events) {
       if (ev.type === 'shoot') {
         recoil.fire(Math.random);
-        spread.onShot();
         fovPunch = cfg.camera.fovPunchDeg;
         const k = cfg.viewmodel;
         vmState.kickZV += k.kickBack * 900;
         vmState.kickRotV += k.kickRotDeg * 60;
         shakeVX += (Math.random() * 2 - 1) * cfg.camera.shakeAmpDeg * 40;
         shakeVY += cfg.camera.shakeAmpDeg * 40;
+        // 先按当前 bloom 读锥角打这一枪，再把本发膨胀记到下一发（首发不被本发污染）
         fireRound();
+        spread.onShot();
         if (vmReady && vm.actions.shoot) {
           const a = vm.actions.shoot;
           a.reset();

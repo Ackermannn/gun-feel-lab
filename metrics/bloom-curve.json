@@ -1,0 +1,403 @@
+{
+  "generatedAt": "2026-12-05T20:11:32.036Z",
+  "intervalMs": 85.714,
+  "config": {
+    "spread": {
+      "hipDeg": 1.2,
+      "adsDeg": 0.15,
+      "moveDeg": 2,
+      "airDeg": 3.5,
+      "perShotDeg": 0.18,
+      "capDeg": 1.4,
+      "recoverDegPerSec": 1
+    }
+  },
+  "current": {
+    "rows": [
+      {
+        "shot": 1,
+        "adsDeg": 0.15,
+        "hipDeg": 1.2,
+        "bloom": 0.18
+      },
+      {
+        "shot": 2,
+        "adsDeg": 0.2443,
+        "hipDeg": 1.2943,
+        "bloom": 0.2743
+      },
+      {
+        "shot": 3,
+        "adsDeg": 0.3386,
+        "hipDeg": 1.3886,
+        "bloom": 0.3686
+      },
+      {
+        "shot": 4,
+        "adsDeg": 0.4329,
+        "hipDeg": 1.4829,
+        "bloom": 0.4629
+      },
+      {
+        "shot": 5,
+        "adsDeg": 0.5271,
+        "hipDeg": 1.5771,
+        "bloom": 0.5571
+      },
+      {
+        "shot": 6,
+        "adsDeg": 0.6214,
+        "hipDeg": 1.6714,
+        "bloom": 0.6514
+      },
+      {
+        "shot": 7,
+        "adsDeg": 0.7157,
+        "hipDeg": 1.7657,
+        "bloom": 0.7457
+      },
+      {
+        "shot": 8,
+        "adsDeg": 0.81,
+        "hipDeg": 1.86,
+        "bloom": 0.84
+      },
+      {
+        "shot": 9,
+        "adsDeg": 0.9043,
+        "hipDeg": 1.9543,
+        "bloom": 0.9343
+      },
+      {
+        "shot": 10,
+        "adsDeg": 0.9986,
+        "hipDeg": 2.0486,
+        "bloom": 1.0286
+      },
+      {
+        "shot": 11,
+        "adsDeg": 1.0929,
+        "hipDeg": 2.1429,
+        "bloom": 1.1229
+      },
+      {
+        "shot": 12,
+        "adsDeg": 1.1871,
+        "hipDeg": 2.2371,
+        "bloom": 1.2171
+      },
+      {
+        "shot": 13,
+        "adsDeg": 1.2814,
+        "hipDeg": 2.3314,
+        "bloom": 1.3114
+      },
+      {
+        "shot": 14,
+        "adsDeg": 1.3757,
+        "hipDeg": 2.4257,
+        "bloom": 1.4
+      },
+      {
+        "shot": 15,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 16,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 17,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 18,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 19,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 20,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 21,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 22,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 23,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 24,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 25,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 26,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 27,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 28,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 29,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      },
+      {
+        "shot": 30,
+        "adsDeg": 1.4643,
+        "hipDeg": 2.5143,
+        "bloom": 1.4
+      }
+    ],
+    "capShot": 14,
+    "firstShotAdsDeg": 0.15,
+    "zeroTimeSec": 1.3167,
+    "residualFullMagAfterPauseSec": 0.9,
+    "tapResidual": {
+      "taps": 3,
+      "pauseSec": 0.5,
+      "residualBloom": 0,
+      "residualAdsDeg": 0.15
+    }
+  },
+  "baseline": {
+    "rows": [
+      {
+        "shot": 1,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 2,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 3,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 4,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 5,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 6,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 7,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 8,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 9,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 10,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 11,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 12,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 13,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 14,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 15,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 16,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 17,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 18,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 19,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 20,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 21,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 22,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 23,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 24,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 25,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 26,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 27,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 28,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 29,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      },
+      {
+        "shot": 30,
+        "adsDeg": 0.2,
+        "hipDeg": 1.25,
+        "bloom": 0.05
+      }
+    ],
+    "capShot": null,
+    "firstShotAdsDeg": 0.2,
+    "zeroTimeSec": 0,
+    "residualFullMagAfterPauseSec": 0,
+    "tapResidual": {
+      "taps": 3,
+      "pauseSec": 0.5,
+      "residualBloom": 0,
+      "residualAdsDeg": 0.15
+    }
+  }
+}

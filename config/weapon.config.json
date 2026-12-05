@@ -20,9 +20,9 @@
     "adsDeg": 0.15,
     "moveDeg": 2.0,
     "airDeg": 3.5,
-    "perShotDeg": 0.05,
+    "perShotDeg": 0.18,
     "capDeg": 1.4,
-    "recoverDegPerSec": 6.0
+    "recoverDegPerSec": 1.0
   },
   "recoil": {
     "patternShare": 0.45,
