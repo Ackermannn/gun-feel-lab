@@ -44,10 +44,14 @@ export class Weapon {
     // ---- 换弹优先
     if (this.state === 'reload') {
       this.reloadTimer -= dtMs;
-      this.adsProgress = Math.max(0, this.adsProgress - dtMs / t.adsMs);
+      if (this.cfg.adsMode !== 'hold' && aimEdge) this.adsLatch = !this.adsLatch; // 换弹期间的右键边沿不吞
+      // 换弹期间仍按住右键（hold）或锁存仍在（toggle）：记住意图，进度不撤回，收尾立刻兑现
+      const reloadWantAds = this.cfg.adsMode === 'toggle' ? this.adsLatch : !!input.aim;
+      if (!reloadWantAds) this.adsProgress = Math.max(0, this.adsProgress - dtMs / t.adsMs);
       if (this.reloadTimer <= 0) {
         this.ammo = this.cfg.mag;
-        this.state = this.adsLatch ? 'ads' : 'idle';
+        const stillWantAds = this.cfg.adsMode === 'toggle' ? this.adsLatch : !!input.aim;
+        this.state = stillWantAds ? 'ads' : 'idle';
         events.push({ type: 'reloadEnd' });
       }
       return events;
